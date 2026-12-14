@@ -1,33 +1,30 @@
 ---
-import { issue, later, milestones, version } from '../data/site';
+import { recentReleases, releases, upcoming, version } from '../data/site';
 ---
 
 <section class="section" id="roadmap">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">Roadmap</span>
-      <h2>MVP complete. Here’s what shipped and what’s next.</h2>
+      <span class="eyebrow">Releases &amp; roadmap</span>
+      <h2>Recent releases and what comes next.</h2>
       <p>
-        Milestones M0–M4 and M6 are live in {version}. The Obsidian-like Shared vault (M5) was
-        dropped as not planned to keep Orrery focused on agent-first project management.
+        Orrery {version} is published on GHCR and npm. See every tagged release on
+        <a href={releases}>GitHub Releases</a>, or weigh in on upcoming work below.
       </p>
     </div>
 
     <ol class="milestones">
       {
-        milestones.map((m) => (
-          <li class={m.status}>
-            <a href={issue(m.n)}>
-              <span class="id">{m.id}</span>
+        recentReleases.map((rel) => (
+          <li>
+            <a href={`${releases}/tag/${rel.tag}`}>
+              <span class="id">{rel.tag}</span>
               <span class="title">
-                <span class="name">{m.title}</span>
-                {m.detail && <span class="detail">{m.detail}</span>}
+                <span class="name">{rel.title}</span>
+                <span class="detail">{rel.detail}</span>
               </span>
               <span class="state">
-                <span class={`tag ${m.status === 'done' ? 'tag-ok' : 'tag-muted'}`}>
-                  {m.status === 'done' ? 'Shipped' : 'Dropped'}
-                </span>
-                <span class="issue-num">#{m.n} →</span>
+                <span class="tag tag-ok">Shipped</span>
               </span>
             </a>
           </li>
@@ -36,12 +33,12 @@ import { issue, later, milestones, version } from '../data/site';
     </ol>
 
     <div class="later">
-      <span class="label">Post-MVP</span>
+      <span class="label">Planned next</span>
       <ul>
         {
-          later.map((item) => (
+          upcoming.map((item) => (
             <li>
-              <a href={item.href}>{item.label} →</a>
+              <a href={item.href}>{item.label}</a>
             </li>
           ))
         }
@@ -60,10 +57,10 @@ import { issue, later, milestones, version } from '../data/site';
 
   .milestones a {
     display: grid;
-    grid-template-columns: 64px 1fr auto;
+    grid-template-columns: 76px 1fr auto;
     gap: 20px;
     align-items: baseline;
-    padding: 20px 4px;
+    padding: 22px 4px;
     border-bottom: 1px solid var(--line);
     text-decoration: none;
     transition: padding 0.2s ease, background 0.2s ease;
@@ -72,16 +69,6 @@ import { issue, later, milestones, version } from '../data/site';
   .milestones a:hover {
     padding-left: 14px;
     background: var(--surface);
-  }
-
-  .milestones li.dropped .id,
-  .milestones li.dropped .name {
-    color: var(--muted);
-  }
-
-  .milestones li.dropped .name {
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
   }
 
   .id {
@@ -98,9 +85,9 @@ import { issue, later, milestones, version } from '../data/site';
 
   .detail {
     display: block;
-    margin-top: 4px;
+    margin-top: 6px;
     font-family: var(--font-body);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     color: var(--muted);
   }
 
@@ -157,7 +144,7 @@ import { issue, later, milestones, version } from '../data/site';
 
   @media (max-width: 560px) {
     .milestones a {
-      grid-template-columns: 44px 1fr;
+      grid-template-columns: 60px 1fr;
     }
 
     .state {

@@ -1,5 +1,5 @@
 ---
-import { integrationsRepo, needDiscussion, repo } from '../data/site';
+import { integrationsRepo, needDiscussion, repo, version } from '../data/site';
 import Mark from './Mark.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -7,22 +7,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const links = [
   {
     title: 'Install and upgrade guide',
-    detail: 'Docker Compose, Caddy HTTPS, and GHCR image tags.',
+    detail: 'Docker Compose, Caddy HTTPS, object storage, and GHCR image tags.',
     href: `${base}/docs/guides/install/`,
   },
   {
-    title: 'Connect an agent',
-    detail: 'Plugins and /mcp setup for Claude Code, Codex and Cursor.',
-    href: `${base}/docs/guides/connect-agent/`,
+    title: 'Local agent runner',
+    detail: 'Delegate issues into isolated git worktrees and stream Live Session Studio.',
+    href: `${base}/docs/guides/local-runner/`,
   },
   {
     title: 'Orrery integrations',
-    detail: 'Official Claude Code and Codex CLI plugins with automatic run hooks.',
+    detail: 'One-command TUI installer for ten AI coding tools.',
     href: integrationsRepo,
   },
   {
-    title: 'Post-MVP discussions',
-    detail: 'Weigh in on agent-memory upgrades, customizable UI, and plugins.',
+    title: 'Open design discussions',
+    detail: 'Join the GitHub threads on list views, rate limits, SSO, and memory upgrades.',
     href: needDiscussion,
   },
 ];
@@ -33,10 +33,10 @@ const links = [
     <div class="box">
       <div class="copy">
         <Mark size={44} />
-        <h2>Run Orrery today, and help shape what comes next.</h2>
+        <h2>Run Orrery {version} on your own server.</h2>
         <p>
-          The MVP is live and self-hostable right now. Connect your agents, report rough edges, or
-          join the post-MVP design threads on GitHub.
+          Pull the GHCR image, connect your coding tools with one command, or enroll a local
+          runner. Report rough edges and join roadmap discussions on GitHub.
         </p>
         <div class="ctas">
           <a class="btn btn-primary" href={`${base}/docs/guides/install/`}>Install Orrery</a>
@@ -50,7 +50,18 @@ const links = [
               <a href={l.href}>
                 <span class="t">{l.title}</span>
                 <span class="d">{l.detail}</span>
-                <span class="arrow" aria-hidden="true">→</span>
+                <span class="arrow" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <path
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3.5 8h9m0 0-3.5-3.5M12.5 8 9 11.5"
+                    ></path>
+                  </svg>
+                </span>
               </a>
             </li>
           ))
@@ -146,6 +157,8 @@ const links = [
   .arrow {
     grid-row: 1 / span 2;
     align-self: center;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
     color: var(--accent);
     transition: transform 0.2s ease;
   }

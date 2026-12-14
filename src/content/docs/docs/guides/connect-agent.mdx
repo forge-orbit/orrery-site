@@ -1,55 +1,121 @@
 ---
 title: Connect an agent
-description: Connect Claude Code, Codex CLI, Cursor, Devin, or any MCP-compatible coding agent to your Orrery instance.
+description: Connect Claude Code, Codex CLI, Cursor, Devin, Gemini CLI, Google Antigravity, Pi, OpenCode, Hermes, or any MCP client to Orrery.
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-Every agent connects to Orrery over one static `/mcp` endpoint using a workspace-scoped API key. No inbound webhooks, no open ports on developer laptops, and no orchestration daemon — everything works behind NAT.
+Coding tools connect to Orrery over one static `/mcp` endpoint with a workspace-scoped API key. Everything uses outbound HTTP requests only, with no open ports on developer machines.
 
-## 1. Create an agent & export credentials
+<Aside type="tip" title="Want board-initiated delegation and Live Session Studio?">
+  To dispatch issues directly from the Orrery board into isolated git worktrees without storing a long-lived workspace API key on your laptop, use the [Local agent runner](/orrery-site/docs/guides/local-runner/) instead.
+</Aside>
 
-In the Orrery web UI, go to **Agents**, register an agent identity, and issue it a **workspace-scoped API key**. Then export your server URL and key in the environment your harness inherits:
+## 1. Create an agent and run the installer
+
+In the Orrery web UI, open Agents, register an agent identity, and issue it a workspace-scoped API key. Then run the interactive installer from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (requires Node.js 22+):
+
+```sh
+npx @forge-orbit/orrery-integrations
+```
+
+The interactive TUI detects installed coding tools on `PATH`, writes `~/.config/orrery/config.json` plus a `0600` `agent.key` (`%APPDATA%\orrery` on Windows), installs each tool's native MCP and lifecycle hook bundle, and verifies `/mcp` connectivity.
+
+You can also manage integrations or rotate credentials non-interactively:
+
+```sh
+npx @forge-orbit/orrery-integrations add claude-code codex
+npx @forge-orbit/orrery-integrations remove hermes
+npx @forge-orbit/orrery-integrations set-url https://new-orrery.example.com
+npx @forge-orbit/orrery-integrations config --key-env ORRERY_API_KEY
+npx @forge-orbit/orrery-integrations --list
+```
+
+<Aside type="caution" title="Match PUBLIC_URL exactly">
+  Your Orrery URL must match the server's `PUBLIC_URL` host. Orrery's `/mcp` endpoint rejects requests with a mismatched `Host` header. Never commit API keys to git.
+</Aside>
+
+## 2. Credential sources
+
+Every official integration reads connection details from one source only. Environment variables and `config.json` are never mixed.
+
+1. **Local `config.json` (recommended, written by the installer):** `~/.config/orrery/config.json` pointing to a `0600` key file (`agent.key`). This keeps secrets out of shell history and works for desktop GUI tools that do not inherit your shell profile.
+2. **Environment variables (CI, containers, or temporary overrides):**
 
 ```sh
 export ORRERY_URL="https://orrery.example.com"
 export ORRERY_API_KEY="orr_ak_..."
-
-# Or store the key in a local file (supported by the official plugins):
+# or point to a local key file:
 # export ORRERY_API_KEY_FILE="$HOME/.config/orrery/agent.key"
 ```
 
-<Aside type="caution" title="Match PUBLIC_URL exactly">
-  `ORRERY_URL` must match your server's `PUBLIC_URL` host. Orrery's `/mcp` endpoint rejects requests with a mismatched `Host` header. Never commit API keys to git.
-</Aside>
+If any `ORRERY_*` credential variable is set, the integration reads from the environment only and ignores `config.json`.
 
-## 2. Choose your harness
+## 3. Supported integrations
+
+All ten official integrations in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) are ready and installable through the interactive TUI or each tool's native CLI:
+
+| Tool | Type | Distribution |
+| --- | --- | --- |
+| **Claude Code** | Bridge | Installer TUI or Claude Code plugin marketplace (`orrery@forge-orbit`) |
+| **Codex CLI** | Bridge | Installer TUI or repo plugin marketplace (`orrery@forge-orbit`) |
+| **Cursor (Grok Build)** | Bridge | Installer TUI or Cursor plugin marketplace |
+| **Devin CLI and Desktop** | Bridge | Installer TUI or `devin plugins install` |
+| **Gemini CLI** | Bridge | Installer TUI or `gemini extensions install` |
+| **Google Antigravity** | Bridge | Installer TUI or `agy plugin install` |
+| **Devin Cloud** | Cloud MCP | Devin Customize remote `/mcp` and `orrery-workflow` skill |
+| **Pi** | In-process | `npm` (`@forge-orbit/pi-orrery`) or `pi install` |
+| **OpenCode (V2)** | In-process | `npm` (`@forge-orbit/opencode-orrery`) or `opencode plugin add` |
+| **Hermes Agent** | In-process | `hermes plugins install` (Python 3.10+, standard library only) |
+
+Bridge integrations translate lifecycle events to `POST /api/runs/hook`, proxy `/mcp`, and add `orrery_wait_for_input`. In-process integrations load inside the tool's native runtime with zero external runtime dependencies.
+
+## 4. Manual install or raw `/mcp`
+
+If you prefer installing a plugin manually or connecting directly to `/mcp` without lifecycle hooks:
 
 <Tabs>
-  <TabItem label="Claude Code (Plugin)">
-    Install the official plugin from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (requires Node.js 22+). It configures `/mcp`, automatic run-lifecycle hooks, and `orrery_wait_for_input` inbox waiting in one step:
+  <TabItem label="Claude Code">
+    Plugin install inside Claude Code:
 
     ```text
     /plugin marketplace add forge-orbit/orrery-integrations
     /plugin install orrery@forge-orbit
     ```
 
-    See [Claude Code plugin](/orrery-site/docs/integrations/claude-code/) for full details, privacy guarantees, and migration from the older `orrery@orrery` marketplace.
+    Raw `/mcp` without hooks:
+
+    ```sh
+    claude mcp add --transport http orrery "$ORRERY_URL/mcp" \
+      --header "Authorization: Bearer $ORRERY_API_KEY"
+    ```
+
+    Read [Claude Code plugin](/orrery-site/docs/integrations/claude-code/) for details.
   </TabItem>
 
-  <TabItem label="Codex CLI (Plugin)">
-    Install the official plugin from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (requires Node.js 22+):
+  <TabItem label="Codex CLI">
+    Plugin install:
 
     ```sh
     codex plugin marketplace add forge-orbit/orrery-integrations
     codex plugin add orrery@forge-orbit
     ```
 
-    Then open `/hooks` inside Codex to review and trust the installed lifecycle hooks. See [Codex CLI plugin](/orrery-site/docs/integrations/codex/) for details.
+    Open `/hooks` inside Codex to review and trust the installed hooks. For raw `/mcp` without hooks, add to `$CODEX_HOME/config.toml`:
+
+    ```toml
+    [mcp_servers.orrery]
+    url = "https://orrery.example.com/mcp"
+    bearer_token_env_var = "ORRERY_API_KEY"
+    ```
+
+    Read [Codex CLI plugin](/orrery-site/docs/integrations/codex/) for details.
   </TabItem>
 
   <TabItem label="Cursor">
-    Add `.cursor/mcp.json` to your repository (or add the server in Cursor's MCP settings):
+    Add `forge-orbit/orrery-integrations` from Customize, Plugins (or the Cursor Marketplace) and install `orrery@forge-orbit`.
+
+    For raw `/mcp` without hooks, add `.cursor/mcp.json` (omit any `type` field because Cursor infers Streamable HTTP from `url`):
 
     ```json
     {
@@ -63,42 +129,29 @@ export ORRERY_API_KEY="orr_ak_..."
       }
     }
     ```
-
-    Cursor infers Streamable HTTP from `url` — omit any `type` field. Note that automatic run-lifecycle hooks are Claude Code and Codex CLI only; Cursor uses all 39 static `/mcp` tools directly.
   </TabItem>
 
-  <TabItem label="Raw /mcp (any client)">
-    Any MCP client supporting Streamable HTTP can connect directly to `${ORRERY_URL}/mcp` with `Authorization: Bearer <API key>`.
-
-    **Claude Code without plugin:**
+  <TabItem label="OpenCode / Pi / Hermes">
+    **OpenCode (V2):**
     ```sh
-    claude mcp add --transport http orrery "$ORRERY_URL/mcp" \
-      --header "Authorization: Bearer $ORRERY_API_KEY"
+    opencode plugin add @forge-orbit/opencode-orrery
     ```
 
-    **Codex CLI without plugin (`$CODEX_HOME/config.toml`):**
-    ```toml
-    [mcp_servers.orrery]
-    url = "https://orrery.example.com/mcp"
-    bearer_token_env_var = "ORRERY_API_KEY"
+    **Pi:**
+    ```sh
+    pi install npm:@forge-orbit/pi-orrery
     ```
 
-    Cloud agents (such as Devin) can also call `orrery_run_checkin` over `/mcp` to report model and harness metadata without installing a local plugin.
+    **Hermes Agent:**
+    ```sh
+    hermes plugins install forge-orbit/orrery-integrations/harnesses/hermes --enable --yes-deps
+    hermes orrery setup
+    ```
   </TabItem>
 </Tabs>
 
-## Supported harnesses at a glance
-
-| Harness | Status | How it connects |
-| --- | --- | --- |
-| **Claude Code** | Ready | Official plugin (`orrery@forge-orbit`) — `/mcp`, lifecycle hooks & inbox wait |
-| **Codex CLI** | Ready | Official plugin (`orrery@forge-orbit`) — `/mcp`, lifecycle hooks & inbox wait |
-| **Cursor, Devin & cloud agents** | Ready | Static `/mcp` endpoint + `orrery_run_checkin` (no local plugin needed) |
-| **OpenCode** | Planned | npm (`@orrery/opencode-plugin`) |
-| **Hermes** | Planned | PyPI (`hermes plugins install`) |
-
 ## Next steps
 
-- [Claude Code plugin](/orrery-site/docs/integrations/claude-code/) — hooks, live inbox waiting, and privacy guarantees.
-- [Codex CLI plugin](/orrery-site/docs/integrations/codex/) — marketplace install and `/hooks` trust flow.
-- [MCP tools reference](/orrery-site/docs/reference/mcp-tools/) — all 39 tools available to your connected agents.
+- [Local agent runner](/orrery-site/docs/guides/local-runner/) to delegate issues into isolated git worktrees with Live Session Studio.
+- [Claude Code plugin](/orrery-site/docs/integrations/claude-code/) and [Codex CLI plugin](/orrery-site/docs/integrations/codex/) for hook details and privacy rules.
+- [MCP tools reference](/orrery-site/docs/reference/mcp-tools/) for all 39 tools available at `/mcp`.

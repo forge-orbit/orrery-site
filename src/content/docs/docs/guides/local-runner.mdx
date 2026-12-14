@@ -1,0 +1,139 @@
+---
+title: Local agent runner
+description: Delegate Orrery issues into isolated local git worktrees with @forge-orbit/orrery-runner and watch Live Session Studio in real time.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import DocScreenshot from '../../../../components/DocScreenshot.astro';
+
+`orrery-runner` lets you delegate Orrery issues directly to a local ACP-compatible coding agent on your machine behind NAT, with no inbound ports and no long-lived workspace API key stored on disk.
+
+Each accepted dispatch runs inside an isolated `git worktree` with a short-lived, single-issue Dispatch token (`orr_dt_...`), streams structured ACP events to Live Session Studio, and parks cleanly when the agent opens a Needs-input question so you can answer inline and resume the same local session.
+
+<DocScreenshot
+  name="live-session-studio"
+  alt="Orrery Live Session Studio showing an active local runner with Agent Plan progress, file edits, passing tests, and host health."
+  width={2880}
+  height={1800}
+  caption="Live Session Studio streaming an active orrery-runner session with Agent Plan, changed files, host health, and Stop Agent controls."
+/>
+
+## Prerequisites and install
+
+- **Node.js 26+**
+- A local git checkout of the target repository
+- An ACP stdio client installed locally (`opencode acp` by default, or any preset listed below)
+- At least one Agent owned by your Orrery account and Contribute or Manage access to the project
+
+```sh
+npm install -g @forge-orbit/orrery-runner
+# or run without installing globally:
+npx @forge-orbit/orrery-runner --help
+```
+
+## 1. Enroll your machine and start a runner
+
+<Steps>
+
+1. **Enroll your Runner host once via browser device-code login**
+
+   ```sh
+   orrery-runner login --server https://orrery.example.com
+   ```
+
+   Open the printed `/device?code=XXXX-XXXX` URL in a signed-in Orrery browser session and approve the host. `orrery-runner` saves the host credential (`orr_rh_...`) with `0600` permissions at `~/.local/share/orrery/runner-credential.json` (honoring `XDG_DATA_HOME`). Check enrollment anytime with `orrery-runner status`.
+
+   One Runner host holds one active enrollment at a time. Running `login` against another server replaces the stored credential, and `start`, `work`, and `init` fail fast if `--server` or `ORRERY_URL` disagrees with the enrolled origin.
+
+2. **Bind a repository and start the persistent runner**
+
+   ```sh
+   cd /path/to/repo
+   orrery-runner init
+   orrery-runner start
+   ```
+
+   `init` opens an interactive picker (workspace, project, default agent) and saves the checkout binding in `~/.local/share/orrery/repos.json` (`0600`). Subsequent `orrery-runner start` runs in that checkout need zero flags. Pass `--reconfigure` to change a saved binding, or pass `--workspace`, `--project`, and `--agent` for a one-off override.
+
+3. **Or run a single issue and exit (`work`)**
+
+   ```sh
+   cd /path/to/repo
+   orrery-runner work PROJ-42
+   ```
+
+   `work` accepts an issue UUID, a `KEY-N` identifier, or a full Orrery issue URL. It registers an ephemeral single-use Runner, supervises the issue through completion (including Live Session Studio, Needs-input resume, and Stop), and exits `0` when the session completes normally.
+
+</Steps>
+
+## 2. Opt-in autonomous pickup (`--auto-claim`)
+
+By default, a persistent runner waits for manual delegation from the Orrery UI. Pass `--auto-claim` to pull ready `todo` issues automatically:
+
+```sh
+# Default: only todo issues assigned to your human account with the ready-for-agent label
+orrery-runner start --auto-claim
+
+# Require multiple labels (AND, case-insensitive)
+orrery-runner start --auto-claim --auto-claim-label Frontend --auto-claim-label urgent
+
+# Pull unassigned team backlog tagged ready-for-agent
+orrery-runner start --auto-claim --auto-claim-filter unassigned
+
+# Opt out of the default label gate
+orrery-runner start --auto-claim --auto-claim-any-label
+```
+
+An issue's Assignee is always a Human or empty; agents execute through Work sessions and Dispatches. `--auto-claim-filter` accepts `assignedToMe` (default, your human account), `unassigned`, or `all` (unassigned or assigned to you). Issues assigned to another human, blocked by an open dependency, or holding an open Needs-input question are never claimed.
+
+## 3. Built-in `--harness` presets
+
+Pass `--harness <id>` (plus optional `--model` and `--effort` defaults) to choose which local ACP client `orrery-runner` supervises:
+
+| Preset | Command | Install hint |
+| --- | --- | --- |
+| `opencode` (default) | `opencode acp` | `npm install -g opencode-ai` |
+| `codex` | `codex-acp` | `npm install -g @agentclientprotocol/codex-acp` |
+| `claude` | `claude-agent-acp` | `npm install -g @agentclientprotocol/claude-agent-acp` |
+| `omp` | `omp acp` | `npm install -g omp` |
+| `grok` | `grok agent stdio` | `npm install -g @xai-official/grok` |
+| `hermes` | `hermes acp` | `cargo install hermes-acp` |
+| `cursor` | `cursor-agent acp` | `cursor.com` |
+
+You can also supervise any other ACP stdio command with `--acp-command` and `--acp-arg` (mutually exclusive with `--harness`).
+
+## 4. Delegating, Live Session Studio, and Needs-input resume
+
+- **Owner-only dispatch.** Teammates with project access see your Runner in the workspace Runners view, and only you can dispatch issues to your machine. Any project contributor or manager can click Stop on an active session to enqueue an emergency `cancel`.
+- **Owner-only raw output.** Raw stdout and stderr chunks are marked `owner_only` on ingest and filtered server-side for every viewer other than the Runner host owner, including system administrators.
+- **Offline replay.** Active stream chunks live in Postgres; when a session ends, non-empty streams roll up into a single JSONL object in [Object storage](/orrery-site/docs/guides/object-storage/) for later replay.
+- **Inline Needs-input resume.** When the agent calls `ask_for_input`, `orrery-runner` parks the live ACP process and worktree while renewing the five-minute claim lease. Answer inline in Live Session Studio or `/inbox` to wake the same local session. Under `require_human`, a one-hour timeout stops the process and preserves the worktree on disk.
+- **Disconnected and uncertain attempts.** If a laptop sleeps mid-dispatch, Orrery marks the attempt `uncertain` instead of auto-rerunning it. If the runner reconnects before the lease expires, it replays spooled chunks from `~/.local/state/orrery/runs/<dispatchAttemptId>/stream.jsonl` and resumes.
+
+## 5. Worktrees, XDG layout, and security
+
+- **Isolated git worktrees.** Each dispatch creates branch `orrery/<issue-key>-<hash>` under `<parent-of-repo>/.orrery-worktrees` (override with `--worktree-root` or `ORRERY_WORKTREE_ROOT`). Only clean, fully pushed worktrees are pruned automatically on exit. Dirty, unpushed, or deadline-paused worktrees stay on disk.
+- **Scoped Dispatch tokens.** Accepting a dispatch mints a short-lived `orr_dt_...` token fenced to one issue and one active session. Before spawning the ACP child process, `orrery-runner` strips host-level `ORRERY_*` variables from the child environment.
+- **XDG directories.** `orrery-runner` stores portable config (`harnesses.json`) in `XDG_CONFIG_HOME/orrery`, machine-local credentials and `repos.json` in `XDG_DATA_HOME/orrery`, runtime stream spools and checkout locks in `XDG_STATE_HOME/orrery`, and catalog caches in `XDG_CACHE_HOME/orrery`. Override with `ORRERY_RUNNER_CONFIG_DIR`, `ORRERY_RUNNER_DATA_DIR`, `ORRERY_RUNNER_STATE_DIR`, or `ORRERY_RUNNER_CACHE_DIR`.
+- **Revocation.** Revoking a Runner host in the UI, removing a member from a workspace, or deactivating a human account invalidates active Dispatch tokens and enqueues `cancel` immediately.
+
+<Aside type="caution" title="Application-layer permission gate, not an OS sandbox">
+  `orrery-runner` confines ACP file requests to the slot's worktree path and blocks destructive shell patterns such as `sudo`, `rm -rf`, and `git push --force`. Allowed commands still run with your OS user's privileges. For hard OS confinement, run `orrery-runner` inside a container, VM, or sandbox wrapper such as `bwrap` or `sandbox-exec`.
+</Aside>
+
+## 6. Key CLI flags
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--server URL` | Enrolled origin | Orrery base URL (`PUBLIC_URL`). Must match enrollment for `start`, `work`, and `init`. |
+| `--workspace`, `--project`, `--agent` | Saved binding or picker | Target IDs, keys, slugs, or names. |
+| `--reconfigure` | `false` | Re-pick targets and update `repos.json` after registration succeeds. |
+| `--concurrency N` | `1` | Max simultaneous worktree slots (`1` to `64`). |
+| `--harness ID` | `opencode` | Built-in ACP preset (`opencode`, `codex`, `claude`, `omp`, `grok`, `hermes`, `cursor`). |
+| `--model ID`, `--effort LEVEL` | _(unset)_ | Default model and reasoning effort for dispatches without one. |
+| `--auto-claim` | `false` | Opt in to autonomous pickup of ready `todo` issues. |
+| `--auto-claim-filter` | `assignedToMe` | `assignedToMe`, `unassigned`, or `all`. |
+| `--auto-claim-label NAME` | `ready-for-agent` | Repeatable required project label (AND, case-insensitive). |
+| `--auto-claim-any-label` | `false` | Disable the default label gate (conflicts with `--auto-claim-label`). |
+| `--worktree-root PATH` | `../.orrery-worktrees` | Parent directory for per-slot git worktrees. |
+| `--prompt TEXT` | _(unset)_ | Extra instructions appended on `work` (up to 16,000 characters). |

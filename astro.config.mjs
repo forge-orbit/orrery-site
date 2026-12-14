@@ -29,6 +29,7 @@ export default defineConfig({
             { label: 'Overview', slug: 'docs' },
             { label: 'Quickstart', slug: 'docs/guides/quickstart' },
             { label: 'Install & upgrade', slug: 'docs/guides/install' },
+            { label: 'Object storage', slug: 'docs/guides/object-storage' },
             { label: 'Backup & restore', slug: 'docs/guides/backup-and-restore' },
           ],
         },
@@ -46,6 +47,7 @@ export default defineConfig({
           label: 'Agent Integrations',
           items: [
             { label: 'Connect an agent', slug: 'docs/guides/connect-agent' },
+            { label: 'Local agent runner', slug: 'docs/guides/local-runner' },
             { label: 'Claude Code plugin', slug: 'docs/integrations/claude-code' },
             { label: 'Codex CLI plugin', slug: 'docs/integrations/codex' },
           ],
@@ -54,7 +56,7 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { label: 'MCP tools (39)', slug: 'docs/reference/mcp-tools' },
-            { label: 'REST API (123)', slug: 'docs/reference/rest-api' },
+            { label: 'REST API (167)', slug: 'docs/reference/rest-api' },
             { label: 'Environment variables', slug: 'docs/reference/environment-variables' },
           ],
         },

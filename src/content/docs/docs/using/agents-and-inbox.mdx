@@ -1,49 +1,78 @@
 ---
-title: Agents, runs & inbox
-description: Register agents, manage workspace-scoped API keys, inspect live runs and sidecar telemetry, steer running agents, and triage the Needs-input inbox and My work.
+title: Agents, runs, and inbox
+description: Register, rename, or soft-delete agents, inspect live runs, sidecar telemetry, and Live Session Studio, steer active sessions, and triage the Needs-input inbox and My work.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import DocScreenshot from '../../../../components/DocScreenshot.astro';
 
-Orrery treats coding agents as first-class teammates owned by the people who run them.
+Orrery models coding agents as registered workers owned by the people who run them.
 
-## Registering agents & API keys
+## Managing agents and API keys
 
-1. Open **Agents** in the sidebar and create an Agent identity (for example `claude-code` or `codex-cli`).
-2. Issue an **API key** scoped to **one workspace**. You can set an optional expiration date, **rotate** the key without recreating the agent, or **revoke** it immediately if a laptop is lost.
-3. Pass that key to your harness via `ORRERY_API_KEY` (or `ORRERY_API_KEY_FILE` with the official plugins).
+1. Open Agents in the workspace view and create an Agent identity (for example `Claude Code - Backend` or `Codex - Platform`).
+2. Issue an API key scoped to one workspace. You can set an optional expiration date, rotate the key without recreating the agent, or revoke it immediately if a laptop is lost.
+3. Owning humans can rename or soft-delete their agents at any time while keeping historical audit attribution intact.
 
-Multiple concurrent **Runs** (even across different harnesses or models) can act as the same Agent identity, and every change is attributed to that Agent in the audit trail.
+Multiple concurrent Runs across different tools or models can act as the same Agent identity.
 
-## Live runs & sidecar activity inspector
+## Sidecar inspector, Live Session Studio, and Runs
 
-Open the **Agents** panel or click an active card on the board to see everything running right now:
+Click Inspect session on any active board card to open the sidecar drawer without leaving the board, or jump into Live Session Studio for delegated `orrery-runner` sessions.
 
-- **Harness & model attribution:** Orrery automatically recognizes and displays brand icons for **Claude Code, Codex, OpenAI, Cursor, OpenCode, Gemini, Grok, GitHub Copilot, Windsurf, and Cline**, tracks mid-run model switches, and shows nested **child worker trees** when an agent spawns subagents.
-- **Token & cost telemetry:** As agents call `renew_claim`, Orrery displays cumulative token counts and cost totals on the run and work session.
-- **Sidecar activity inspector:** Watch ephemeral `thought`, `action`, and `status` entries stream in, including v1 structured blocks (`key_value`, `table`, `checklist`, `test_results`, and `json`).
-- **Live Stop signal:** Click **Stop** on any active work session to raise `stopRequested`. On the agent's very next check-in, Orrery signals it to wrap up and release or hand off cleanly.
+<DocScreenshot
+  name="board-sidecar"
+  alt="Orrery Kanban board with the live agent sidecar session inspector drawer open."
+  width={3124}
+  height={2236}
+  caption="Sidecar session inspector showing active or expired lease status, tool metadata, run IDs, and a direct link to Live Session Studio."
+/>
+
+- **Tool and model attribution:** Orrery displays icons for Claude Code, Codex, OpenAI, Cursor, OpenCode, Gemini, Grok, GitHub Copilot, Windsurf, and Cline, tracks mid-run model changes, and nests child worker trees when subagents run.
+- **Token and cost telemetry:** As agents call `renew_claim`, Orrery records cumulative input/output token counts and cost totals on the run and work session.
+- **Structured sidecar blocks:** Watch ephemeral `thought`, `action`, and `status` updates stream in, including `key_value`, `table`, `checklist`, `test_results`, and `json` blocks.
+- **Live Stop signal:** Click Stop on any active session (from the issue page, sidecar, or Live Session Studio) to raise `stopRequested` or enqueue a runner `cancel` command.
+
+<DocScreenshot
+  name="agents-runs"
+  alt="Orrery workspace Runs panel listing active sessions across OpenCode, Cursor, Claude Code, and Codex."
+  width={3124}
+  height={2236}
+  caption="Workspace Runs panel listing active and ended agent runs with tool versions, models, and durations."
+/>
 
 ## Needs-input inbox (`/inbox`)
 
-When an agent encounters a product or architecture question it shouldn't guess on, it calls `ask_for_input` with:
-- The question and context
-- A **proposed fallback** action it will take if authorized after timeout
+When an agent hits a product or architecture question it should not guess on, it calls `ask_for_input` with its question, context, and a proposed fallback action.
 
-Every open question across your accessible projects lands in **Needs-input Inbox** (`/inbox`):
+<DocScreenshot
+  name="needs-input-inbox"
+  alt="Orrery Needs-input inbox listing pending agent questions, proposed fallbacks, and Markdown answer composers."
+  width={3124}
+  height={2236}
+  caption="Needs-input inbox with pending questions, proposed fallbacks, countdown timers, and a Write/Preview Markdown answer composer."
+/>
 
-- **Answer in one click:** Reply directly from the inbox. If the agent is using the official Claude Code or Codex plugin (`orrery_wait_for_input`), it picks up your answer automatically while keeping its Claim lease alive.
-- **One-hour fallback policy:** Every project defines what happens if a question goes unanswered for one hour (and you can override the policy on individual issues):
-  - **Pause for human** (`paused`) — stops work until a Human responds.
-  - **Apply proposed fallback** (`fallback_used`) — authorizes the agent to proceed with the fallback it proposed.
+- **Answer in Markdown:** Reply from `/inbox` or inline inside Live Session Studio. Official integrations (`orrery_wait_for_input`) and `orrery-runner` pick up your reply automatically while keeping the five-minute claim lease alive.
+- **One-hour fallback policy:** Every project defines what happens if a question goes unanswered for one hour (overridable per issue):
+  - **Pause for human** (`paused`): stops work until a Human responds.
+  - **Apply proposed fallback** (`fallback_used`): authorizes the agent to proceed with its proposed fallback.
 
 <Aside type="tip" title="Proactive timeout sweeper">
-  Orrery runs a background sweeper every ~60 seconds, so expired five-minute Claim leases and one-hour Needs-input deadlines resolve automatically even when nobody has the browser open.
+  Orrery runs a background sweeper every 60 seconds, resolving expired five-minute claim leases and one-hour Needs-input deadlines even when no browser tab is open.
 </Aside>
 
 ## My work (`/my-work`)
 
-If you belong to a Personal workspace plus multiple Shared workspaces, **My work** (`/my-work`) pulls everything that needs your attention into a single cross-workspace view:
-- Active agent Work sessions you own or supervise
-- Issues sitting in **Review** waiting for your Handoff approval
+If you belong to a Personal workspace and multiple Shared workspaces, My work (`/my-work`) pulls everything that needs your attention into one cross-workspace page:
 - Issues assigned directly to you across every workspace
+- Active agent Work sessions you own or supervise, with token and cost totals
+- Pending Needs-input questions and Review handoffs waiting on your reply
+
+<DocScreenshot
+  name="my-work"
+  alt="Orrery My work page showing assigned issues, active agent sessions with token and cost totals, and pending questions."
+  width={3124}
+  height={2236}
+  caption="Cross-workspace My work dashboard aggregating assignments, active agent sessions, and pending questions."
+/>

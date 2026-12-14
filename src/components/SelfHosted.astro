@@ -1,12 +1,12 @@
 ---
-import { repo, toolGroups } from '../data/site';
+import { mcpToolCount, restOperationCount, toolGroups } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const points = [
-  'One `docker compose pull && docker compose up -d` — add `--profile tls` for automatic HTTPS via Caddy.',
-  'Your workspaces, issues, project knowledge and agent activity stay on your own server.',
-  'AGPL-3.0 licensed. Every MCP tool has a matching REST endpoint (123 operations total).',
+  'Runs with `docker compose pull && docker compose up -d`. Add `--profile tls` for automatic HTTPS via Caddy, or `--profile storage` for S3 storage via RustFS.',
+  'Workspaces, issues, attachments, project knowledge, and session replays stay on your own server.',
+  `AGPL-3.0 licensed. Every MCP tool has a matching REST endpoint (${restOperationCount} operations total).`,
 ];
 
 const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -16,10 +16,10 @@ const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Self-hosted</span>
-      <h2>One command to run. One plugin to connect an agent.</h2>
+      <h2>Two containers to run. One command to connect your tools.</h2>
       <p>
         Published to GHCR as a single Docker image (TypeScript on Node 26, Hono, Drizzle, React)
-        backed by PostgreSQL 18, with an optional Caddy profile for automatic HTTPS.
+        backed by PostgreSQL 18, with optional Caddy TLS and RustFS S3 profiles.
       </p>
     </div>
 
@@ -37,17 +37,17 @@ const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
           {points.map((p) => <li set:html={md(p)} />)}
         </ul>
         <p class="small">
-          Full setup, Caddy HTTPS, and upgrades in the
-          <a href={`${base}/docs/guides/install/`}>Install guide →</a>
+          Full setup, Caddy HTTPS, object storage, and upgrades in the
+          <a href={`${base}/docs/guides/install/`}>Install guide</a>.
         </p>
       </div>
 
       <div class="panel">
         <div class="panel-head">
-          <h3>Static /mcp &amp; tool contract</h3>
-          <span class="tag">39 MCP tools</span>
+          <h3>Static /mcp and tool contract</h3>
+          <span class="tag">{mcpToolCount} MCP tools</span>
         </div>
-        <pre class="terminal"><code><span class="c"># connect any MCP client directly (or use the plugins above)</span>
+        <pre class="terminal"><code><span class="c"># connect any MCP client directly (or use npx @forge-orbit/orrery-integrations)</span>
 <span class="p">$ </span>claude mcp add --transport http orrery \
     https://orrery.example.com/mcp \
     --header "Authorization: Bearer $ORRERY_API_KEY"</code></pre>
@@ -66,10 +66,10 @@ const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
           }
         </dl>
         <p class="small">
-          25 of 39 generated tools shown — see the
+          25 of {mcpToolCount} generated tools shown. See the
           <a href={`${base}/docs/reference/mcp-tools/`}>MCP tools reference</a>,
-          <a href="#integrations">harness plugins</a>, or the
-          <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent guide</a>.
+          <a href={`${base}/docs/reference/rest-api/`}>REST API reference</a>, or
+          <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent</a>.
         </p>
       </div>
     </div>
@@ -87,7 +87,6 @@ const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
     display: flex;
     flex-direction: column;
     gap: 22px;
-    /* Let long terminal lines scroll inside the panel instead of widening the page. */
     min-width: 0;
     padding: clamp(22px, 3vw, 32px);
     background: var(--surface);

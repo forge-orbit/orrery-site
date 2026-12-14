@@ -1,0 +1,132 @@
+---
+title: Object storage
+description: Store Orrery avatars, Markdown attachments, and archived runner session streams on local disk or S3-compatible storage such as RustFS, MinIO, Garage, AWS S3, and Cloudflare R2.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Orrery stores uploaded blobs (human profile avatars, project-scoped Markdown attachments, and archived Live Session Studio JSONL replays) through one storage driver chosen at deployment time.
+
+- The default `local` driver needs no extra containers and keeps files under `<ORRERY_DATA_DIR>/objects` (mounted as `orrery-data:/app/data` in Docker Compose).
+- The `s3` driver works with RustFS, MinIO, Garage, AWS S3, and Cloudflare R2.
+
+Both backends share the same 1:1 relative key layout with no sidecar metadata files:
+
+| Driver | Location for a key like `avatars/<humanId>/<objectId>.webp` |
+| --- | --- |
+| `local` | `<ORRERY_DATA_DIR>/objects/avatars/<humanId>/<objectId>.webp` |
+| `s3` | `s3://<ORRERY_S3_BUCKET>/avatars/<humanId>/<objectId>.webp` |
+
+Content type, byte size, and SHA-256 live in the Postgres `stored_objects` table, so copying the raw bytes between backends completes a migration without rewriting database rows.
+
+## Configuration
+
+Set storage variables in `.env` and recreate the `orrery` container. Missing S3 credentials, a malformed endpoint, or an unreachable bucket causes Orrery to exit at startup. If the bucket becomes unreachable later, `/readyz` returns `503`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ORRERY_STORAGE_DRIVER` | `local` | `local` or `s3`. |
+| `ORRERY_DATA_DIR` | `data` | Local data root. Compose fixes this to `/app/data`. |
+| `ORRERY_MAX_ATTACHMENT_BYTES` | `26214400` | Maximum downloadable attachment size in bytes (25 MB). Inline images stay capped at 10 MB. |
+| `ORRERY_S3_ENDPOINT` | _(unset)_ | Required for `s3`: `http(s)://host:port`. Use `http://rustfs:9000` inside Compose, or `http://localhost:9000` for local dev. |
+| `ORRERY_S3_BUCKET` | _(unset)_ | Required for `s3`: existing bucket dedicated to Orrery. |
+| `ORRERY_S3_REGION` | `us-east-1` | Signing region (`auto` works for Cloudflare R2). |
+| `ORRERY_S3_ACCESS_KEY_ID` | _(unset)_ | Required for `s3`. |
+| `ORRERY_S3_SECRET_ACCESS_KEY` | _(unset)_ | Required for `s3`. |
+| `ORRERY_S3_FORCE_PATH_STYLE` | `false` | Set `true` for RustFS, MinIO, and Garage. Keep `false` for AWS S3. |
+| `RUSTFS_PORT` / `RUSTFS_CONSOLE_PORT` | `9000` / `9001` | Host ports for the optional Compose RustFS service. |
+
+## Bundled RustFS profile (`--profile storage`)
+
+<Steps>
+
+1. **Enable S3 in `.env`**
+
+   Set `ORRERY_STORAGE_DRIVER=s3`, `ORRERY_S3_ENDPOINT=http://rustfs:9000`, `ORRERY_S3_BUCKET=orrery`, `ORRERY_S3_FORCE_PATH_STYLE=true`, and your `ORRERY_S3_ACCESS_KEY_ID` and `ORRERY_S3_SECRET_ACCESS_KEY` values.
+
+2. **Start Compose with the `storage` profile**
+
+   ```sh
+   docker compose --profile storage pull
+   docker compose --profile storage up -d
+   ```
+
+3. **Create the bucket once**
+
+   Open the RustFS console at `http://localhost:9001` with your access and secret key and create the `orrery` bucket, or create it with the AWS CLI:
+
+   ```sh
+   docker run --rm --network orrery_default \
+     -e AWS_ACCESS_KEY_ID="${ORRERY_S3_ACCESS_KEY_ID:-orreryaccesskey}" \
+     -e AWS_SECRET_ACCESS_KEY="${ORRERY_S3_SECRET_ACCESS_KEY:-orrerysecretkey}" \
+     amazon/aws-cli s3 --endpoint-url http://rustfs:9000 mb s3://orrery
+   ```
+
+4. **Check readiness**
+
+   ```sh
+   curl -fsS http://localhost:8080/readyz
+   ```
+
+</Steps>
+
+RustFS data lives in the `rustfs-data` Docker volume. Never run `docker compose down -v` unless you intend to delete stored objects.
+
+## Migrating between backends
+
+Stop Orrery before syncing so no upload writes to the old backend while the copy runs. Test with `--dry-run` first because `sync` mirrors the source and removes extra destination keys. Use a bucket dedicated to Orrery.
+
+### Using `rclone`
+
+```sh
+# Local to S3
+rclone sync orrery-local:objects orrery-s3:orrery --progress
+
+# S3 to local
+rclone sync orrery-s3:orrery orrery-local:objects --progress
+
+# One S3 provider to another
+rclone sync orrery-s3-old:old-bucket orrery-s3-new:new-bucket --progress
+```
+
+### Using AWS CLI
+
+```sh
+# Local to S3
+aws --endpoint-url http://localhost:9000 s3 sync data/objects/ s3://orrery/ --delete
+
+# S3 to local
+aws --endpoint-url http://localhost:9000 s3 sync s3://orrery/ data/objects/ --delete
+```
+
+Omit `--endpoint-url` for AWS S3, or pass your account endpoint for Cloudflare R2.
+
+### Cutover steps
+
+1. Stop the app: `docker compose stop orrery`.
+2. Run the sync and confirm object counts match.
+3. Update `ORRERY_STORAGE_DRIVER` and `ORRERY_S3_*` in `.env`, keeping `ORRERY_ENCRYPTION_KEY` unchanged.
+4. Start Orrery: `docker compose up -d --force-recreate orrery`, then verify `curl -fsS http://localhost:8080/readyz`.
+5. Sign in and load an existing profile avatar or issue attachment to confirm reads succeed.
+
+## Backing up blobs
+
+Blobs are write-once per key (replacing a file writes a new key). Taking a copy while Orrery runs is safe; stopping the container gives an exact point-in-time snapshot.
+
+With the `local` driver, archive the `objects/` tree alongside your `pg_dump` and `.env`:
+
+```sh
+docker compose exec -T orrery tar -czf - -C /app/data objects > orrery-objects.tgz
+```
+
+Restore while Orrery is stopped using a throwaway container mounted to the same volume:
+
+```sh
+docker compose stop orrery
+docker compose run --rm -T --no-deps --entrypoint "" orrery tar -xzf - -C /app/data < orrery-objects.tgz
+docker compose up -d orrery
+```
+
+<Aside type="caution" title="Keep database, blobs, and encryption key together">
+  `pg_dump` does not include uploaded blobs, and a blob backup does not include the `stored_objects` rows in Postgres. Store the database dump, object backup (or S3 bucket backup), and `.env` together.
+</Aside>

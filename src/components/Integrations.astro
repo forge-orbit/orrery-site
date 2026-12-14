@@ -1,5 +1,5 @@
 ---
-import { harnesses, integrationGuarantees, integrationsRepo } from '../data/site';
+import { integrationGuarantees, integrationsList, integrationsRepo } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -7,41 +7,46 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <section class="section" id="integrations">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">Integrations</span>
-      <h2>Plug in your harness in two commands.</h2>
+      <span class="eyebrow">Integrations &amp; runner</span>
+      <h2>Connect ten coding tools in one command, or delegate with the local runner.</h2>
       <p>
-        Official plugins from <a href={integrationsRepo}><code>forge-orbit/orrery-integrations</code></a>
-        (MIT, zero dependencies) wire Orrery’s static <code>/mcp</code> endpoint, automatic
-        run-lifecycle hooks, and live inbox waiting in one step.
+        Run the interactive installer from
+        <a href={integrationsRepo}><code>forge-orbit/orrery-integrations</code></a> to wire MCP,
+        lifecycle hooks, and inbox waiting into your existing tools, or run
+        <code>@forge-orbit/orrery-runner</code> to execute board dispatches in isolated git
+        worktrees.
       </p>
     </div>
 
     <div class="plugins">
       <div class="plugin">
         <div class="plugin-head">
-          <h3>Claude Code</h3>
-          <span class="tag tag-ok">Ready</span>
+          <h3>Interactive installer</h3>
+          <span class="tag tag-ok">10 tools ready</span>
         </div>
-        <pre class="terminal"><code><span class="c"># export ORRERY_URL and ORRERY_API_KEY, then in Claude Code:</span>
-<span class="p">&gt; </span>/plugin marketplace add forge-orbit/orrery-integrations
-<span class="p">&gt; </span>/plugin install orrery@forge-orbit</code></pre>
+        <pre class="terminal"><code><span class="c"># detect installed tools, write ~/.config/orrery/config.json, verify /mcp</span>
+<span class="p">$ </span>npx @forge-orbit/orrery-integrations
+
+<span class="c"># or manage integrations directly from the CLI</span>
+<span class="p">$ </span>npx @forge-orbit/orrery-integrations add claude-code codex</code></pre>
         <p class="plugin-note">
-          Wires <code>/mcp</code>, <code>orrery.run.hook.v1</code> lifecycle hooks, and live inbox
-          waiting (<code>orrery_wait_for_input</code>). Requires Node 22+.
+          Writes a <code>0600</code> key file instead of putting secrets in shell profiles, installs
+          each tool's native MCP and hook bundle, and verifies connectivity. Requires Node 22+.
         </p>
       </div>
 
       <div class="plugin">
         <div class="plugin-head">
-          <h3>Codex CLI</h3>
-          <span class="tag tag-ok">Ready</span>
+          <h3>Local agent runner</h3>
+          <span class="tag tag-ok">Live Session Studio</span>
         </div>
-        <pre class="terminal"><code><span class="c"># install from the Forge Orbit marketplace, then trust in /hooks:</span>
-<span class="p">$ </span>codex plugin marketplace add forge-orbit/orrery-integrations
-<span class="p">$ </span>codex plugin add orrery@forge-orbit</code></pre>
+        <pre class="terminal"><code><span class="c"># enroll once via browser device login, bind a repo, and start</span>
+<span class="p">$ </span>npm install -g @forge-orbit/orrery-runner
+<span class="p">$ </span>orrery-runner login --server https://orrery.example.com
+<span class="p">$ </span>cd /path/to/repo &amp;&amp; orrery-runner init &amp;&amp; orrery-runner start</code></pre>
         <p class="plugin-note">
-          Open <code>/hooks</code> in Codex to review and trust the installed lifecycle hooks.
-          Requires Node 22+.
+          Supervises OpenCode, Codex, Claude, OMP, Grok, Hermes, Cursor, or any ACP stdio client in
+          isolated git worktrees with zero long-lived workspace API keys on disk. Requires Node 26+.
         </p>
       </div>
     </div>
@@ -59,17 +64,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     <div class="matrix-wrap">
       <div class="matrix-head">
-        <span class="matrix-label">Supported harnesses</span>
-        <a href={integrationsRepo}>forge-orbit/orrery-integrations →</a>
+        <span class="matrix-label">Supported coding tool integrations</span>
+        <a href={integrationsRepo}>forge-orbit/orrery-integrations</a>
       </div>
       <ul class="matrix">
         {
-          harnesses.map((h) => (
+          integrationsList.map((item) => (
             <li>
-              <span class="h-name">{h.name}</span>
-              <span class="h-how">{h.how}</span>
-              <span class={`tag ${h.status === 'ready' ? 'tag-ok' : 'tag-muted'}`}>
-                {h.status === 'ready' ? 'Ready' : 'Planned'}
+              <span class="h-name">{item.name}</span>
+              <span class="h-how">{item.how}</span>
+              <span class="h-tags">
+                <span class="tag">{item.kind}</span>
+                <span class="tag tag-ok">Ready</span>
               </span>
             </li>
           ))
@@ -78,8 +84,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <p class="foot">
-      Using Cursor, Devin, or a cloud agent? Connect straight to <code>/mcp</code> — no local
-      plugin needed. <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent guide →</a>
+      Prefer raw <code>/mcp</code> without hooks, or want label-routed <code>--auto-claim</code>?
+      Read <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent</a> and the
+      <a href={`${base}/docs/guides/local-runner/`}>Local agent runner guide</a>.
     </p>
   </div>
 </section>
@@ -192,7 +199,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     grid-template-columns: minmax(180px, 0.9fr) minmax(0, 2fr) auto;
     gap: 12px 20px;
     align-items: center;
-    padding: 14px 4px;
+    padding: 13px 4px;
     border-bottom: 1px solid var(--line);
   }
 
@@ -203,6 +210,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .h-how {
     font-size: 0.92rem;
     color: var(--muted);
+  }
+
+  .h-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .foot {

@@ -65,3 +65,38 @@
   height: 1.4rem;
   width: auto;
 }
+
+/* Theme-aware real product screenshots inside Starlight docs. */
+.doc-shot {
+  margin: 1.5rem 0;
+}
+
+.doc-shot img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35);
+}
+
+.doc-shot .shot-light {
+  display: none;
+}
+
+.doc-shot .shot-dark {
+  display: block;
+}
+
+:root[data-theme='light'] .doc-shot .shot-light {
+  display: block;
+}
+
+:root[data-theme='light'] .doc-shot .shot-dark {
+  display: none;
+}
+
+.doc-shot figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-3);
+}
