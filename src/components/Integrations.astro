@@ -1,5 +1,5 @@
 ---
-import { integrationGuarantees, integrationsList, integrationsRepo } from '../data/site';
+import { integrationGuarantees, integrationsList, integrationsRepo, integrationsVersion } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -11,10 +11,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2>Connect ten coding tools in one command, or delegate with the local runner.</h2>
       <p>
         Run the interactive installer from
-        <a href={integrationsRepo}><code>forge-orbit/orrery-integrations</code></a> to wire MCP,
-        lifecycle hooks, and inbox waiting into your existing tools, or run
-        <code>@forge-orbit/orrery-runner</code> to execute board dispatches in isolated git
-        worktrees.
+        <a href={integrationsRepo}><code>forge-orbit/orrery-integrations</code></a> ({integrationsVersion})
+        to wire MCP, lifecycle hooks, inbox waiting, and the bundled <code>orrery-workflow</code>
+        skill into your existing tools, or run <code>@forge-orbit/orrery-runner</code> to execute
+        board dispatches in isolated git worktrees.
       </p>
     </div>
 
@@ -24,14 +24,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <h3>Interactive installer</h3>
           <span class="tag tag-ok">10 tools ready</span>
         </div>
-        <pre class="terminal"><code><span class="c"># detect installed tools, write ~/.config/orrery/config.json, verify /mcp</span>
+        <pre class="terminal"><code><span class="c"># detect tools, write config.json, install orrery-workflow skill, verify /mcp</span>
 <span class="p">$ </span>npx @forge-orbit/orrery-integrations
 
 <span class="c"># or manage integrations directly from the CLI</span>
 <span class="p">$ </span>npx @forge-orbit/orrery-integrations add claude-code codex</code></pre>
         <p class="plugin-note">
           Writes a <code>0600</code> key file instead of putting secrets in shell profiles, installs
-          each tool's native MCP and hook bundle, and verifies connectivity. Requires Node 22+.
+          each tool's native MCP and hook bundle plus <code>~/.agents/skills/orrery-workflow</code>
+          symlinks, and verifies connectivity. Requires Node 22+.
         </p>
       </div>
 

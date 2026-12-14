@@ -7,12 +7,14 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) ships two Devin integrations:
 
-- **Devin CLI and Devin Desktop (`harnesses/devin`):** Local Bridge integration with `/mcp` stdio proxy, lifecycle hooks, and `orrery_wait_for_input` (requires Node.js 22+). Legacy Windsurf installs import `.windsurf/` files automatically.
-- **Devin Cloud (`harnesses/devin-cloud`):** Remote Streamable HTTP `/mcp` configuration plus the `orrery-workflow` skill. Contains no local scripts or hooks.
+- **Devin CLI and Devin Desktop (`harnesses/devin`):** Local Bridge integration with `/mcp` stdio proxy, lifecycle hooks, `orrery_wait_for_input`, and the canonical `orrery-workflow` skill auto-discovered from `skills/orrery-workflow/SKILL.md` (requires Node.js 22+). Legacy Windsurf installs import `.windsurf/` files automatically.
+- **Devin Cloud (`harnesses/devin-cloud`):** Remote Streamable HTTP `/mcp` configuration plus its own cloud-specific `orrery-workflow` skill (`orrery_run_checkin` and `list_issue_questions` polling). Contains no local scripts or hooks.
 
 ## Devin CLI and Devin Desktop
 
 ### Recommended install (interactive TUI)
+
+The installer also links `~/.config/devin/skills/orrery-workflow` (`%APPDATA%\devin\skills\orrery-workflow` on Windows) to `~/.agents/skills/orrery-workflow`:
 
 ```sh
 npx @forge-orbit/orrery-integrations

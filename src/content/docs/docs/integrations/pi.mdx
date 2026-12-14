@@ -5,11 +5,13 @@ description: Install the native in-process Orrery integration for Pi (@forge-orb
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-`@forge-orbit/pi-orrery` is an in-process integration for [Pi](https://github.com/earendil-works/pi) (`@earendil-works/pi-coding-agent` 1.8+, Node.js 22+) with zero runtime npm dependencies.
+`@forge-orbit/pi-orrery` (`v0.1.4` on npm) is an in-process integration for [Pi](https://github.com/earendil-works/pi) (`@earendil-works/pi-coding-agent` 1.8+, Node.js 22+) with zero runtime npm dependencies.
 
-It reports `run_started`, `run_heartbeat`, and `run_ended` non-blockingly, registers Orrery's remote Streamable HTTP `/mcp` server with `exposure: "direct"`, and provides a native `orrery_wait_for_input` tool with automatic claim renewal and `signal` cancellation.
+It reports `run_started`, `run_heartbeat`, and `run_ended` non-blockingly, registers Orrery's remote Streamable HTTP `/mcp` server with `exposure: "direct"`, provides a native `orrery_wait_for_input` tool with automatic claim renewal and `signal` cancellation, and ships the canonical `orrery-workflow` skill declared via `"pi": { "skills": ["./skills"] }` in `package.json`.
 
 ## Recommended install (interactive TUI)
+
+The installer writes `~/.config/orrery/config.json`, installs `@forge-orbit/pi-orrery`, links `~/.pi/agent/skills/orrery-workflow` (or `$PI_CODING_AGENT_DIR/skills/orrery-workflow`) to `~/.agents/skills/orrery-workflow`, and verifies `/mcp`:
 
 ```sh
 npx @forge-orbit/orrery-integrations

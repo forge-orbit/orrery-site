@@ -7,7 +7,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Codex CLI plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
 
-It wires all 39 Orrery `/mcp` tools, maps Codex CLI lifecycle events to `POST /api/runs/hook` (`orrery.run.hook.v1`), and provides `orrery_wait_for_input` so Codex waits for Needs-input inbox answers while renewing active claim leases.
+It wires all 39 Orrery `/mcp` tools, maps Codex CLI lifecycle events to `POST /api/runs/hook` (`orrery.run.hook.v1`), provides `orrery_wait_for_input` so Codex waits for Needs-input inbox answers while renewing active claim leases, and ships the canonical `orrery-workflow` skill declared via `"skills": "./skills/"` in `.codex-plugin/plugin.json`.
 
 <Aside type="note" title="Installed from GitHub or a local clone">
   OpenAI restricts plugins containing lifecycle hooks from the public cloud directory, so the Codex plugin installs from the `forge-orbit/orrery-integrations` repository marketplace.
@@ -15,7 +15,7 @@ It wires all 39 Orrery `/mcp` tools, maps Codex CLI lifecycle events to `POST /a
 
 ## Recommended install (interactive TUI)
 
-Run the official installer to write `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Codex CLI plugin, and verify `/mcp` connectivity:
+Run the official installer to write `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Codex CLI plugin, link `~/.codex/skills/orrery-workflow` (or `$CODEX_HOME/skills/orrery-workflow`) to `~/.agents/skills/orrery-workflow`, and verify `/mcp` connectivity:
 
 ```sh
 npx @forge-orbit/orrery-integrations

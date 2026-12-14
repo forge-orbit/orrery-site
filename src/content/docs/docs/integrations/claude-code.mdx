@@ -7,14 +7,15 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Claude Code plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
 
-It configures three pieces:
+It configures four pieces:
 1. **Static `/mcp` access** to all 39 Orrery MCP tools.
 2. **Automatic run-lifecycle reporting** over `POST /api/runs/hook` (`orrery.run.hook.v1`), so every Claude Code conversation and subagent appears live in Orrery's Runs panel.
 3. **Live inbox waiting (`orrery_wait_for_input`)** so Claude Code waits for human replies in the Needs-input inbox while keeping its five-minute claim lease alive.
+4. **Bundled `orrery-workflow` skill** (`skills/orrery-workflow/SKILL.md`), auto-discovered by Claude Code to guide claiming, progress updates, inbox waiting, and `stop_session` cleanup.
 
 ## Recommended install (interactive TUI)
 
-Run the official installer to configure `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Claude Code plugin, and verify `/mcp` connectivity in one step:
+Run the official installer to configure `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Claude Code plugin, link `~/.claude/skills/orrery-workflow` (or `$CLAUDE_CONFIG_DIR/skills/orrery-workflow`) to `~/.agents/skills/orrery-workflow`, and verify `/mcp` connectivity in one step:
 
 ```sh
 npx @forge-orbit/orrery-integrations

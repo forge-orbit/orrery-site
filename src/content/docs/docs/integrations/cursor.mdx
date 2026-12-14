@@ -7,11 +7,11 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Cursor (Grok Build) plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
 
-It connects Cursor to all 39 Orrery `/mcp` tools, reports lifecycle events (`sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `subagentStart`, `subagentStop`, and `stop`) to `POST /api/runs/hook`, and adds `orrery_wait_for_input` for live Needs-input inbox waiting.
+It connects Cursor to all 39 Orrery `/mcp` tools, reports lifecycle events (`sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `subagentStart`, `subagentStop`, and `stop`) to `POST /api/runs/hook`, adds `orrery_wait_for_input` for live Needs-input inbox waiting, and bundles the canonical `orrery-workflow` skill (auto-discovered from `skills/orrery-workflow/SKILL.md`).
 
 ## Recommended install (interactive TUI)
 
-Run the installer to write `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Cursor plugin, and verify `/mcp` connectivity:
+Run the installer to write `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Cursor plugin, link `~/.cursor/skills/orrery-workflow` to `~/.agents/skills/orrery-workflow`, and verify `/mcp` connectivity:
 
 ```sh
 npx @forge-orbit/orrery-integrations
