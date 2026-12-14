@@ -5,14 +5,17 @@ description: Install the native in-process Orrery plugin for OpenCode V2 (@forge
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-`@forge-orbit/opencode-orrery` is an in-process integration for OpenCode V2 (`@opencode/plugin` v2.4+, Node.js 22+). It loads directly inside OpenCode with zero runtime dependencies, no stdio proxy, and no shell hooks.
+`@forge-orbit/opencode-orrery` (`v0.1.4` on npm) is an in-process integration for OpenCode V2 (`@opencode/plugin` v2.4+, Node.js 22+). It loads directly inside OpenCode with zero runtime dependencies, no stdio proxy, and no shell hooks.
 
-It does three things:
+It does four things:
 1. Subscribes non-blockingly to OpenCode V2's session event stream (`run_started`, `run_heartbeat`, `run_ended`, `child_started`, and `child_ended`) with multi-location deduplication.
 2. Registers Orrery's remote Streamable HTTP `/mcp` server (`oauth: false`, `codemode: false`).
 3. Exposes a native `orrery_wait_for_input` tool that polls for Needs-input answers while renewing the active five-minute claim lease.
+4. Registers the canonical `orrery-workflow` skill via `ctx.skill.transform()` (`autoinvoke: true`), preserving any existing user skill with the same ID.
 
 ## Recommended install (interactive TUI)
+
+The installer writes `~/.config/orrery/config.json`, adds `@forge-orbit/opencode-orrery`, links `~/.config/opencode/skills/orrery-workflow` (`%APPDATA%\opencode\skills\orrery-workflow` on Windows) to `~/.agents/skills/orrery-workflow`, and verifies `/mcp`:
 
 ```sh
 npx @forge-orbit/orrery-integrations

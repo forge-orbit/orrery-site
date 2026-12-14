@@ -7,9 +7,11 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Google Antigravity plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
 
-One user-scope install lands in `~/.gemini/config/plugins/orrery/` and serves the Antigravity App, Antigravity CLI (`agy`), and Antigravity IDE together. It wires all 39 `/mcp` tools, marks `orrery_wait_for_input` eager so the agent can call it without an extra discovery turn, and reports lifecycle transitions to `POST /api/runs/hook`.
+One user-scope install lands in `~/.gemini/config/plugins/orrery/` and serves the Antigravity App, Antigravity CLI (`agy`), and Antigravity IDE together. It wires all 39 `/mcp` tools, marks `orrery_wait_for_input` eager so the agent can call it without an extra discovery turn, bundles the canonical `orrery-workflow` skill (auto-discovered from `skills/orrery-workflow/SKILL.md`), and reports lifecycle transitions to `POST /api/runs/hook`.
 
 ## Recommended install (interactive TUI)
+
+The installer writes `~/.config/orrery/config.json`, installs the Antigravity plugin, links `~/.gemini/config/skills/orrery-workflow` to `~/.agents/skills/orrery-workflow`, and verifies `/mcp`:
 
 ```sh
 npx @forge-orbit/orrery-integrations

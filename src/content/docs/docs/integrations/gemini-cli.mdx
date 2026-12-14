@@ -7,9 +7,11 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Gemini CLI extension lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
 
-It configures Orrery's `/mcp` transport with a 600,000 ms timeout for `orrery_wait_for_input`, reports `SessionStart`, `SessionEnd`, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent`, `PreCompress`, and `BeforeModel` to `POST /api/runs/hook`, and prints `{}` on every hook exit (`--stdout=empty-json`).
+It configures Orrery's `/mcp` transport with a 600,000 ms timeout for `orrery_wait_for_input`, reports `SessionStart`, `SessionEnd`, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent`, `PreCompress`, and `BeforeModel` to `POST /api/runs/hook`, prints `{}` on every hook exit (`--stdout=empty-json`), and bundles the canonical `orrery-workflow` skill (auto-discovered from `skills/orrery-workflow/SKILL.md`).
 
 ## Recommended install (interactive TUI)
+
+The installer writes `~/.config/orrery/config.json`, installs the Gemini CLI extension, links `~/.gemini/skills/orrery-workflow` to `~/.agents/skills/orrery-workflow`, and verifies `/mcp`:
 
 ```sh
 npx @forge-orbit/orrery-integrations

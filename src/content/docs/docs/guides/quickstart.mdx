@@ -71,7 +71,7 @@ This guide starts a local Orrery instance on `http://localhost:8080`, creates a 
 
    <Tabs>
      <TabItem label="Interactive installer (10 tools)">
-       Run the official TUI installer from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations). It detects installed coding tools, writes `~/.config/orrery/config.json` plus a `0600` `agent.key`, installs MCP and lifecycle hooks, and verifies `/mcp` connectivity:
+       Run the official TUI installer from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations). It detects installed coding tools, writes `~/.config/orrery/config.json` plus a `0600` `agent.key`, installs MCP, lifecycle hooks, and the `orrery-workflow` skill (`~/.agents/skills/orrery-workflow` with per-tool symlinks), and verifies `/mcp` connectivity:
 
        ```sh
        npx @forge-orbit/orrery-integrations

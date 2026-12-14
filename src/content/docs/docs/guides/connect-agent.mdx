@@ -19,7 +19,12 @@ In the Orrery web UI, open Agents, register an agent identity, and issue it a wo
 npx @forge-orbit/orrery-integrations
 ```
 
-The interactive TUI detects installed coding tools on `PATH`, writes `~/.config/orrery/config.json` plus a `0600` `agent.key` (`%APPDATA%\orrery` on Windows), installs each tool's native MCP and lifecycle hook bundle, and verifies `/mcp` connectivity.
+The interactive TUI detects installed coding tools on `PATH`, writes `~/.config/orrery/config.json` plus a `0600` `agent.key` (`%APPDATA%\orrery` on Windows), installs each tool's native MCP and lifecycle hook bundle, installs the canonical `orrery-workflow` skill at `~/.agents/skills/orrery-workflow/SKILL.md` with per-tool symlinks, and verifies `/mcp` connectivity.
+
+Published npm packages (`v0.1.4`):
+- `@forge-orbit/orrery-integrations` (`npx @forge-orbit/orrery-integrations`)
+- `@forge-orbit/opencode-orrery` (`opencode plugin add @forge-orbit/opencode-orrery`)
+- `@forge-orbit/pi-orrery` (`pi install npm:@forge-orbit/pi-orrery`)
 
 You can also manage integrations or rotate credentials non-interactively:
 
@@ -68,9 +73,39 @@ All ten official integrations in [`forge-orbit/orrery-integrations`](https://git
 | [**OpenCode (V2)**](/orrery-site/docs/integrations/opencode/) | In-process | `npm` (`@forge-orbit/opencode-orrery`) or `opencode plugin add` |
 | [**Hermes Agent**](/orrery-site/docs/integrations/hermes/) | In-process | `hermes plugins install` (Python 3.10+, standard library only) |
 
-Bridge integrations translate lifecycle events to `POST /api/runs/hook`, proxy `/mcp`, and add `orrery_wait_for_input`. In-process integrations load inside the tool's native runtime with zero external runtime dependencies.
+Bridge integrations translate lifecycle events to `POST /api/runs/hook`, proxy `/mcp`, add `orrery_wait_for_input`, and bundle the `orrery-workflow` skill. In-process integrations load inside the tool's native runtime with zero external runtime dependencies and register the same `orrery-workflow` skill natively.
 
-## 4. Manual install or raw `/mcp`
+## 4. Bundled `orrery-workflow` skill
+
+Every local integration ships the canonical `orrery-workflow` skill (`skills/orrery-workflow/SKILL.md`). It guides agents through the full Orrery issue lifecycle:
+
+1. Orient with `list_projects` and `get_issue`.
+2. Claim the issue with `claim_issue` and keep the returned `sessionId` and `runId`.
+3. Update progress with `update_issue` and session progress tools.
+4. When blocked, call `ask_for_input` and loop `orrery_wait_for_input`, handling `answered`, `fallback_used`, `paused`, `stopRequested`, and `resume_work_session`.
+5. Call `stop_session` when finished, failed, or abandoning work, without leaking secrets or private credentials.
+
+Devin Cloud ships its own cloud-specific `orrery-workflow` skill that uses `orrery_run_checkin` and `list_issue_questions` polling.
+
+### Installer skill symlinks
+
+When you run `npx @forge-orbit/orrery-integrations`, the installer writes `~/.agents/skills/orrery-workflow/SKILL.md` (`%USERPROFILE%\.agents\skills\orrery-workflow\SKILL.md` on Windows) and creates a relative symlink on POSIX (or a directory junction on Windows) for each installed local tool, skipping Devin Cloud. Existing non-symlink user folders are left untouched with a warning.
+
+| Tool | Symlink location |
+| --- | --- |
+| **Claude Code** | `~/.claude/skills/orrery-workflow` (or `$CLAUDE_CONFIG_DIR/skills/orrery-workflow`) |
+| **Codex CLI** | `~/.codex/skills/orrery-workflow` (or `$CODEX_HOME/skills/orrery-workflow`) |
+| **Cursor** | `~/.cursor/skills/orrery-workflow` |
+| **Devin (CLI and Desktop)** | `~/.config/devin/skills/orrery-workflow` (`%APPDATA%\devin\skills\orrery-workflow` on Windows) |
+| **Gemini CLI** | `~/.gemini/skills/orrery-workflow` |
+| **Google Antigravity** | `~/.gemini/config/skills/orrery-workflow` |
+| **Pi** | `~/.pi/agent/skills/orrery-workflow` (or `$PI_CODING_AGENT_DIR/skills/orrery-workflow`) |
+| **OpenCode (V2)** | `~/.config/opencode/skills/orrery-workflow` (`%APPDATA%\opencode\skills\orrery-workflow` on Windows) |
+| **Hermes Agent** | `~/.hermes/skills/orrery-workflow` (or `$HERMES_HOME/skills/orrery-workflow`) |
+
+Running `npx @forge-orbit/orrery-integrations remove <tool>` removes only Orrery-owned symlinks and cleans up `~/.agents/skills/orrery-workflow` once no tool symlinks remain.
+
+## 5. Manual install or raw `/mcp`
 
 If you prefer installing a plugin manually or connecting directly to `/mcp` without lifecycle hooks:
 

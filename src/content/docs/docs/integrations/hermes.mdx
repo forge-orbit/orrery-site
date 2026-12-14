@@ -7,9 +7,11 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 The official Hermes Agent integration lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (`harnesses/hermes/`). It runs in-process on Python 3.10+ using the standard library only, with zero third-party packages and no stdio proxy.
 
-It reports session and subagent lifecycle events on a bounded background queue, exposes a native `orrery_wait_for_input` tool, and includes `hermes orrery setup` to wire Orrery's Streamable HTTP `/mcp` server into `~/.hermes/config.yaml`.
+It reports session and subagent lifecycle events on a bounded background queue, exposes a native `orrery_wait_for_input` tool, registers the canonical `orrery-workflow` skill via `ctx.register_skill("orrery-workflow", ...)` (packaged via `pyproject.toml` `package-data`), and includes `hermes orrery setup` to wire Orrery's Streamable HTTP `/mcp` server into `~/.hermes/config.yaml`.
 
 ## Recommended install (interactive TUI)
+
+The installer writes `~/.config/orrery/config.json`, installs and enables the Hermes plugin, links `~/.hermes/skills/orrery-workflow` (or `$HERMES_HOME/skills/orrery-workflow`) to `~/.agents/skills/orrery-workflow`, and verifies `/mcp`:
 
 ```sh
 npx @forge-orbit/orrery-integrations
