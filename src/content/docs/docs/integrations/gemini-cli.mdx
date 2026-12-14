@@ -1,0 +1,57 @@
+---
+title: Gemini CLI
+description: Install the official Orrery extension for Gemini CLI with /mcp tools, lifecycle hooks, and live inbox waiting.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The official Gemini CLI extension lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
+
+It configures Orrery's `/mcp` transport with a 600,000 ms timeout for `orrery_wait_for_input`, reports `SessionStart`, `SessionEnd`, `BeforeAgent`, `BeforeTool`, `AfterTool`, `AfterAgent`, `PreCompress`, and `BeforeModel` to `POST /api/runs/hook`, and prints `{}` on every hook exit (`--stdout=empty-json`).
+
+## Recommended install (interactive TUI)
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Gemini CLI directly:
+npx @forge-orbit/orrery-integrations add gemini-cli
+```
+
+## Manual install
+
+`gemini extensions install` does not accept a subdirectory of a Git URL, so install from a local clone or a standalone release archive from [`forge-orbit/orrery-integrations/releases`](https://github.com/forge-orbit/orrery-integrations/releases).
+
+<Steps>
+
+1. **Install the extension**
+
+   ```sh
+   git clone https://github.com/forge-orbit/orrery-integrations.git
+   gemini extensions install ./orrery-integrations/harnesses/gemini-cli
+   ```
+
+2. **Configure credentials**
+
+   Gemini CLI prompts for the four canonical extension settings on install (`ORRERY_URL`, `ORRERY_API_KEY` stored in the OS keychain, `ORRERY_API_KEY_FILE`, and `ORRERY_CONFIG_FILE`). Update them anytime with:
+
+   ```sh
+   gemini extensions config orrery
+   ```
+
+   To use `~/.config/orrery/config.json` instead of environment variables, leave the key settings blank or set `ORRERY_CONFIG_FILE`.
+
+3. **Verify**
+
+   Restart Gemini CLI and run `/mcp` to confirm the `orrery` server is connected.
+
+</Steps>
+
+## Environment sanitization and privacy
+
+- **Two-layer allowlist.** Gemini CLI strips secret-shaped environment variables from hook subprocesses. The extension's `settings` array allowlists `ORRERY_URL`, `ORRERY_API_KEY`, `ORRERY_API_KEY_FILE`, and `ORRERY_CONFIG_FILE` for hooks, while `mcpServers.orrery.env` forwards those variables plus `ORRERY_AGENT_KEY`, `ORRERY_AGENT_KEY_FILE`, `XDG_CONFIG_HOME`, and `APPDATA` to the MCP transport.
+- **No `AfterModel` hook.** `AfterModel` is intentionally omitted because it fires on every streaming token chunk.
+- **Allowlisted metadata only.** Hooks read only the event name, session ID, timestamp, and `llm_request.model` on `BeforeModel`. Prompts, responses, transcripts, and tool I/O are never read or transmitted.
+
+<Aside type="note" title="No mixing of credential sources">
+  If any Orrery credential variable is set in the environment or extension settings, the extension reads from the environment only and ignores `config.json`.
+</Aside>

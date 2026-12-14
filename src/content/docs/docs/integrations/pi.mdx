@@ -1,0 +1,46 @@
+---
+title: Pi
+description: Install the native in-process Orrery integration for Pi (@forge-orbit/pi-orrery).
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+`@forge-orbit/pi-orrery` is an in-process integration for [Pi](https://github.com/earendil-works/pi) (`@earendil-works/pi-coding-agent` 1.8+, Node.js 22+) with zero runtime npm dependencies.
+
+It reports `run_started`, `run_heartbeat`, and `run_ended` non-blockingly, registers Orrery's remote Streamable HTTP `/mcp` server with `exposure: "direct"`, and provides a native `orrery_wait_for_input` tool with automatic claim renewal and `signal` cancellation.
+
+## Recommended install (interactive TUI)
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Pi directly:
+npx @forge-orbit/orrery-integrations add pi
+```
+
+## Manual install
+
+<Steps>
+
+1. **Install globally**
+
+   ```sh
+   pi install npm:@forge-orbit/pi-orrery
+   ```
+
+   Prefer a global install without `-l`. Project-local installs write to `.pi/settings.json` and wait on Project Trust per repository; a global install loads everywhere without extra prompts.
+
+2. **Configure one credential source**
+
+   Use `~/.config/orrery/config.json` with a `0600` `agent.key` (written by the installer), or export `ORRERY_URL` and `ORRERY_API_KEY` (or `ORRERY_API_KEY_FILE`). The two sources are never mixed.
+
+</Steps>
+
+## `--no-mcp` fallback and non-blocking guarantees
+
+- **Fallback MCP config.** If you run Pi with `--no-mcp` or a replacement MCP extension, `orrery_wait_for_input` still registers and you can add `orrery` manually in `~/.pi/agent/mcp.json`.
+- **Fire-and-forget reporting.** Lifecycle handlers start their HTTP POST without awaiting it so telemetry cannot delay a turn or tool call. On `session_shutdown`, `run_ended` waits at most 1.5 seconds.
+- **Allowlisted metadata only.** Transmits only event name, `nativeSessionId`, `model` (`provider/id`), Pi `VERSION`, and timestamp. Prompts, transcripts, and tool I/O are never read or sent.
+
+<Aside type="tip" title="Redirect refusal">
+  All requests to `/mcp` and `/api/runs/hook` refuse HTTP 3xx redirects so your bearer key is never sent to another origin.
+</Aside>

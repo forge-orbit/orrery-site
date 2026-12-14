@@ -1,0 +1,88 @@
+---
+title: Devin (CLI, Desktop, and Cloud)
+description: Connect Devin CLI, Devin Desktop (formerly Windsurf), and Devin Cloud to Orrery.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) ships two Devin integrations:
+
+- **Devin CLI and Devin Desktop (`harnesses/devin`):** Local Bridge integration with `/mcp` stdio proxy, lifecycle hooks, and `orrery_wait_for_input` (requires Node.js 22+). Legacy Windsurf installs import `.windsurf/` files automatically.
+- **Devin Cloud (`harnesses/devin-cloud`):** Remote Streamable HTTP `/mcp` configuration plus the `orrery-workflow` skill. Contains no local scripts or hooks.
+
+## Devin CLI and Devin Desktop
+
+### Recommended install (interactive TUI)
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Devin directly:
+npx @forge-orbit/orrery-integrations add devin
+```
+
+### Manual install
+
+<Steps>
+
+1. **Configure credentials**
+
+   Write `~/.config/orrery/config.json` pointing to a `0600` `agent.key` (recommended on Devin Desktop because GUI apps rarely inherit shell profile exports), or export `ORRERY_URL` and `ORRERY_API_KEY`.
+
+2. **Install the plugin**
+
+   ```sh
+   devin plugins install forge-orbit/orrery-integrations#harnesses/devin
+   # or link a local checkout:
+   devin plugins install --local ./harnesses/devin
+   ```
+
+3. **Allowlist Orrery MCP tools**
+
+   Devin prompts for approval on `mcp__<server>__<tool>` by default. Add Orrery to `permissions.allow` in `.devin/config.json` (project) or `~/.config/devin/config.json` (user):
+
+   ```json
+   {
+     "permissions": {
+       "allow": ["mcp__orrery__*"]
+     }
+   }
+   ```
+
+4. **Trust lifecycle hooks**
+
+   Run `/hooks` in Devin to review the loaded hooks (`SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`, and `PostCompaction`).
+
+</Steps>
+
+## Devin Cloud
+
+Devin Cloud sessions do not fire `SessionEnd` and expose no outbound session webhooks, so Cloud uses remote Streamable HTTP `/mcp` plus explicit `orrery_run_checkin` calls guided by the bundled `orrery-workflow` skill.
+
+<Steps>
+
+1. **Install the Cloud plugin**
+
+   In [Devin Customize](https://app.devin.ai/customize), open **Plugins**, choose **Add plugin**, **From repository**, and enter `forge-orbit/orrery-integrations` with subdirectory `harnesses/devin-cloud`. Or run from the CLI:
+
+   ```sh
+   devin plugins install forge-orbit/orrery-integrations#harnesses/devin-cloud
+   ```
+
+2. **Fill in the Connect sheet**
+
+   Open the **MCPs** tab, click **Connect** on `orrery`, and set:
+
+   | Placeholder | Value |
+   | --- | --- |
+   | `ORRERY_URL` | Base URL of your Orrery server, such as `https://orrery.example.com` |
+   | `ORRERY_TOKEN` | Workspace-scoped agent API key issued in Orrery |
+
+3. **Run the workflow skill**
+
+   Start a new session and invoke `/orrery-cloud:orrery-workflow` (or let Devin pick up the skill from its description).
+
+</Steps>
+
+<Aside type="tip" title="Privacy and failure rules">
+  Local Devin hooks read only `hook_event_name` and `session_id`, always exit `0`, write nothing to stdout, and never transmit prompts, tool inputs, or tool outputs. Devin Cloud stores zero hardcoded secrets in the plugin manifest.
+</Aside>

@@ -1,0 +1,60 @@
+---
+title: Hermes Agent
+description: Install the native Python in-process Orrery integration for Hermes Agent.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The official Hermes Agent integration lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (`harnesses/hermes/`). It runs in-process on Python 3.10+ using the standard library only, with zero third-party packages and no stdio proxy.
+
+It reports session and subagent lifecycle events on a bounded background queue, exposes a native `orrery_wait_for_input` tool, and includes `hermes orrery setup` to wire Orrery's Streamable HTTP `/mcp` server into `~/.hermes/config.yaml`.
+
+## Recommended install (interactive TUI)
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Hermes directly:
+npx @forge-orbit/orrery-integrations add hermes
+```
+
+## Manual install
+
+Hermes plugins are global or profile-scoped under `~/.hermes/plugins/` and start disabled until enabled.
+
+<Steps>
+
+1. **Install and enable the plugin**
+
+   ```sh
+   hermes plugins install forge-orbit/orrery-integrations/harnesses/hermes --enable --yes-deps
+   ```
+
+2. **Add Orrery's remote `/mcp` block**
+
+   ```sh
+   hermes orrery setup
+   # preview without writing:
+   hermes orrery setup --dry-run
+   ```
+
+   This adds a secret-free `mcp_servers.orrery` block to `~/.hermes/config.yaml` referencing `${ORRERY_URL}` and `${ORRERY_API_KEY}` from `~/.hermes/.env` or the process environment.
+
+3. **Configure credentials**
+
+   Add `ORRERY_URL` and `ORRERY_API_KEY` to `~/.hermes/.env` (required for `mcp_servers.orrery` interpolation), or use `~/.config/orrery/config.json` when running without environment variables:
+
+   ```sh
+   printf '%s\n' 'ORRERY_URL=https://orrery.example.com' 'ORRERY_API_KEY=orr_ak_...' >> ~/.hermes/.env
+   ```
+
+</Steps>
+
+## Privacy and non-blocking design
+
+- **Off the agent loop.** Observer hooks enqueue reports onto a bounded background queue with a 1.5-second teardown flush on `on_session_finalize`. A slow or unreachable Orrery server never delays turns.
+- **No fail-closed `pre_tool_call`.** The integration intentionally skips `pre_tool_call` because Hermes fails that hook closed on timeout or error.
+- **Allowlisted metadata only.** Reads only event names, session and subagent IDs, timestamps, and model or version strings. `user_message`, `conversation_history`, tool arguments, and tool results are never read or transmitted.
+
+<Aside type="tip" title="Validate an install">
+  Run `hermes plugins validate ./harnesses/hermes` and `hermes plugins doctor ./harnesses/hermes` when testing a local checkout.
+</Aside>
