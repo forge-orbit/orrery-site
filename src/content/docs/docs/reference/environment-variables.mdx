@@ -1,6 +1,6 @@
 ---
 title: Environment variables
-description: Complete .env reference for self-hosting Orrery with Docker Compose, automatic Caddy HTTPS, encryption at rest, and outgoing webhooks.
+description: Complete .env reference for self-hosting Orrery with Docker Compose, automatic Caddy HTTPS, local or S3/RustFS object storage, encryption at rest, and outgoing webhooks.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -11,32 +11,49 @@ Orrery reads configuration from `.env` alongside `compose.yaml`. Copy `.env.exam
 
 | Variable | Format / example | Description |
 | --- | --- | --- |
-| `POSTGRES_PASSWORD` | Letters & digits only (e.g. `changeMe1234`) | Password for the `orrery` PostgreSQL 18 user. Must contain only letters and digits because it is embedded directly in `DATABASE_URL`. |
-| `PUBLIC_URL` | `http://localhost:8080` or `https://orrery.example.com` | Exact URL humans and agents use to reach Orrery. The `/mcp` endpoint validates incoming requests against this host. |
-| `ORRERY_ENCRYPTION_KEY` | Base64 of 32 bytes (`openssl rand -base64 32`) | AES-256-GCM key encrypting instance SMTP passwords and webhook signing secrets at rest. **Back up separately from Postgres dumps.** |
+| `POSTGRES_PASSWORD` | Letters and digits only, such as `changeMe1234` | Password for the `orrery` PostgreSQL 18 user. Must contain letters and digits only because it is embedded directly in `DATABASE_URL`. |
+| `PUBLIC_URL` | `http://localhost:8080` or `https://orrery.example.com` | Exact URL humans and agents use to reach Orrery. The `/mcp` endpoint checks incoming requests against this host. |
+| `ORRERY_ENCRYPTION_KEY` | Base64 of 32 bytes (`openssl rand -base64 32`) | AES-256-GCM key encrypting instance SMTP passwords and webhook signing secrets at rest. Back this up separately from Postgres dumps. |
 
 ## First-run setup (remove after `/setup`)
 
 | Variable | Format / example | Description |
 | --- | --- | --- |
-| `BOOTSTRAP_SECRET` | 32+ random characters (`openssl rand -hex 32`) | One-time secret protecting `/setup` when creating the first System administrator. Remove from `.env` and recreate the `orrery` container once setup finishes. |
+| `BOOTSTRAP_SECRET` | 32+ random characters (`openssl rand -hex 32`) | One-time secret protecting `/setup` when creating the first System administrator. Remove from `.env` and recreate the `orrery` container after setup finishes. |
 
-## Production, HTTPS & webhooks
+## Production, HTTPS, and webhooks
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ORRERY_DOMAIN` | _(unset)_ | Public hostname for the optional Caddy TLS profile (`docker compose --profile tls up -d`). Set `PUBLIC_URL=https://<ORRERY_DOMAIN>` alongside it. |
-| `ORRERY_VERSION` | `latest` | GHCR image tag (`ghcr.io/forge-orbit/orrery`), e.g. `0.1.1` or `0.1`. Pin an exact tag for reproducible upgrades. |
-| `ORRERY_WEBHOOK_ALLOW_PRIVATE_URLS` | `false` | Set to `true` **only** if outgoing webhooks must deliver to internal LAN services. Permits private/loopback IPs and `http://` URLs; default-deny blocks them at DNS resolution time. |
+| `ORRERY_VERSION` | `latest` | GHCR image tag (`ghcr.io/forge-orbit/orrery`), such as `0.1.6` or `0.1`. Pin an exact tag for repeatable upgrades. |
+| `ORRERY_WEBHOOK_ALLOW_PRIVATE_URLS` | `false` | Set to `true` only when outgoing webhooks must deliver to an internal LAN receiver. Permits private or loopback IPs and `http://` URLs; default-deny blocks them at DNS resolution time. |
 | `LOG_LEVEL` | `info` | Structured JSON log verbosity on stdout: `debug`, `info`, `warn`, or `error`. |
 
-## Local development & testing only
+## Object storage (local disk and S3 / RustFS)
+
+See [Object storage](/orrery-site/docs/guides/object-storage/) for RustFS setup (`--profile storage`) and migration commands.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgres://orrery:<pw>@localhost:5432/orrery` | Used by `pnpm dev` on your host to talk to the Compose Postgres container. |
+| `ORRERY_STORAGE_DRIVER` | `local` | `local` (writes under `<ORRERY_DATA_DIR>/objects`) or `s3`. |
+| `ORRERY_DATA_DIR` | `/app/data` (Compose) / `data` (dev) | Local data root for the `local` storage driver. |
+| `ORRERY_MAX_ATTACHMENT_BYTES` | `26214400` | Maximum downloadable attachment size in bytes (25 MB). Inline images stay capped at 10 MB. |
+| `ORRERY_S3_ENDPOINT` | _(unset)_ | Required for `s3`: `http(s)://host:port`. Use `http://rustfs:9000` inside Compose, or `http://localhost:9000` for `pnpm dev`. |
+| `ORRERY_S3_BUCKET` | _(unset)_ | Required for `s3`: existing bucket dedicated to Orrery. |
+| `ORRERY_S3_REGION` | `us-east-1` | Signing region (`auto` for Cloudflare R2). |
+| `ORRERY_S3_ACCESS_KEY_ID` | _(unset)_ | Required for `s3`. |
+| `ORRERY_S3_SECRET_ACCESS_KEY` | _(unset)_ | Required for `s3`. |
+| `ORRERY_S3_FORCE_PATH_STYLE` | `false` | Set `true` for RustFS, MinIO, and Garage. Keep `false` for AWS S3. |
+| `RUSTFS_PORT` / `RUSTFS_CONSOLE_PORT` | `9000` / `9001` | Host ports for the optional `--profile storage` RustFS service. |
+
+## Local development and testing only
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgres://orrery:<pw>@localhost:5432/orrery` | Used by `pnpm dev` on your host to connect to the Compose Postgres container. |
 | `MAILPIT_HTTP_PORT` | `8025` | Host port for the Mailpit test SMTP catcher when running `docker compose --profile mail-test up -d`. |
 
 <Aside type="caution" title="Apply .env changes cleanly">
-  Docker Compose only reloads edited `.env` values when the container is recreated. Run `docker compose up -d --force-recreate orrery` after changing any environment variable.
+  Docker Compose reloads edited `.env` values only when the container is recreated. Run `docker compose up -d --force-recreate orrery` after changing any environment variable.
 </Aside>

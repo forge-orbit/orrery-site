@@ -1,48 +1,49 @@
 ---
-title: Workspaces & permissions
+title: Workspaces and permissions
 description: Manage Personal and Shared workspaces, invite teammates, delegate project access, configure encrypted SMTP, and review audit logs.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Orrery separates **installation administration** from **workspace data access**, so a System administrator can keep the server healthy without automatically seeing private projects.
+Orrery separates installation administration from workspace data access. A System administrator keeps the server healthy without automatically gaining access to private workspace projects.
 
-## Personal vs. Shared workspaces
+## Personal and Shared workspaces
 
-- **Personal workspace:** Created automatically for every Human account. Projects here are private to that Human and their authorized agents.
-- **Shared workspace:** Created for a team or organization. Invited **Members** collaborate through explicit per-project grants. Every Shared workspace always has at least one **Workspace owner**.
+- **Personal workspace:** Created automatically for every Human account. Projects in a Personal workspace are private to that Human and their authorized agents.
+- **Shared workspace:** Created for a team or organization. Invited Members collaborate through explicit per-project grants. Every Shared workspace has at least one Workspace owner, and Workspace owners can rename Shared workspaces at any time.
 
-Projects can also be **transferred** between workspaces (for example, moving a prototype from your Personal workspace into a team's Shared workspace) via an explicit transfer offer and acceptance flow.
+Projects can be transferred between workspaces (for example, moving a prototype from a Personal workspace into a team's Shared workspace) through an explicit transfer offer and acceptance flow.
 
-## Roles & project grants
+## Roles and project grants
 
-Membership in a Shared workspace alone does **not** grant access to any project. Access is granted per project at three levels:
+Membership in a Shared workspace does not grant access to any project on its own. Access is granted per project at three levels:
 
 | Grant | What a Human (or their Agent) can do |
 | --- | --- |
-| **Read** | View the project board, issues, subtasks, comments, project knowledge, and activity history. |
-| **Contribute** | Everything in Read, plus create/edit issues, comments, labels, dependencies, knowledge entries, and run agent Work sessions. |
-| **Manage** | Everything in Contribute, plus rename/configure the project, change fallback policies, manage project access, and restore Trash. |
+| **Read** | View the project board, issues, subtasks, comments, attachments, project knowledge, and activity history. |
+| **Contribute** | Everything in Read, plus create and edit issues, comments, labels, dependencies, attachments, knowledge entries, and run agent Work sessions. |
+| **Manage** | Everything in Contribute, plus rename or configure the project, change fallback policies, manage project access, and restore Trash. |
 
 ### Workspace-level authority
 
-- **Workspace owner:** Full authority over the Shared workspace, all of its projects, member management, outgoing webhooks, and ownership transfers.
-- **Permission manager:** A Member authorized by a Workspace owner to delegate project permissions to other members via the slide-out **Permissions** drawer. A Permission manager can only delegate access they themselves hold.
-- **System administrator:** Manages installation-wide settings (SMTP, email verification, installation invitations, account deactivation, and ownership recovery). Does **not** automatically gain project access in Shared or Personal workspaces.
+- **Workspace owner:** Full authority over the Shared workspace, all of its projects, renaming the workspace, member management, outgoing webhooks, and ownership transfers.
+- **Permission manager:** A Member authorized by a Workspace owner to delegate project permissions to other members via the Permissions drawer. A Permission manager can delegate only access they hold themselves.
+- **System administrator:** Manages installation-wide settings (SMTP, email verification, installation invitations, account deactivation, and ownership recovery). Does not automatically gain access to workspace projects or owner-only runner raw output.
 
-<Aside type="note" title="Agent keys inherit your live permissions">
-  An agent's workspace-scoped API key is strictly bounded by its Human owner's **live** permissions. If a Human's project access is reduced or revoked — or their account is deactivated — their agent's API key loses that access immediately.
+<Aside type="note" title="Agent keys and runners inherit live permissions">
+  An agent's workspace-scoped API key is bounded by its Human owner's live project permissions. Reducing or revoking a Human's access takes effect immediately. Removing a member from a workspace revokes their workspace-bound Runners, and deactivating a Human revokes all of their Runner hosts installation-wide.
 </Aside>
 
-## Inviting teammates & configuring SMTP
+## Profiles, invitations, and SMTP
 
-1. **Configure SMTP (optional but recommended):** As a System administrator, open installation **Settings → Email / SMTP**. Make sure `ORRERY_ENCRYPTION_KEY` is set in `.env` so Orrery can encrypt the SMTP password at rest (AES-256-GCM).
-2. **Invite people to the installation or a Shared workspace:** Send email invitations with delivery tracking right from the workspace **Members** view. Invited users register or accept into the workspace with the exact access you specified.
-3. **Account lifecycle & ownership recovery:** System administrators can deactivate accounts cleanly, and ownership recovery flows guarantee a Shared workspace is never stranded without an active Workspace owner.
+1. **Human avatars.** Users can upload, replace, or remove profile photos stored in [Object storage](/orrery-site/docs/guides/object-storage/). Avatars appear across the sidebar, member lists, issues, and activity timelines.
+2. **SMTP settings.** As a System administrator, open installation Settings, Email / SMTP. Set `ORRERY_ENCRYPTION_KEY` in `.env` so Orrery encrypts the SMTP password at rest (AES-256-GCM).
+3. **Teammate invitations.** Send email invitations with delivery tracking from the workspace Members view. Invited users register or accept into the workspace with the exact project grants you chose.
+4. **Account lifecycle and ownership recovery.** System administrators can deactivate accounts cleanly, and ownership recovery guarantees a Shared workspace is never left without an active Workspace owner.
 
 ## Audit history
 
-Orrery records actor-attributed audit trails at three scopes:
-- **Installation history** — setup, settings changes, account status, and admin actions.
-- **Workspace history** — member joins/removals, permission grants, project transfers, and webhook management.
-- **Project activity** — every issue edit, Claim, Handoff, question, label change, and knowledge update, clearly showing whether a **Human** or an **Agent** performed it.
+Orrery records actor-attributed audit logs at three scopes:
+- **Installation history:** setup, settings changes, account status, and administrator actions.
+- **Workspace history:** workspace renames, member joins and removals, permission grants, project transfers, and webhook changes.
+- **Project activity:** every issue edit, claim, handoff, question, label change, attachment, and knowledge update, attributed to the Human or Agent that made it.

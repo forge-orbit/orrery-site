@@ -1,5 +1,5 @@
 ---
-import { loop } from '../data/site';
+import { loop, mcpToolCount, restOperationCount } from '../data/site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -8,10 +8,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">How it works</span>
-      <h2>An agent works an issue the way a teammate would.</h2>
+      <h2>An agent works an issue the way a teammate does.</h2>
       <p>
-        It claims ready work, streams progress and telemetry, asks when blocked, and hands the
-        result to a person for review. Every step shows up on the board.
+        Claim ready work over MCP or delegate from the board through the local runner. Every lease,
+        question, and handoff appears live on the board.
       </p>
     </div>
 
@@ -30,10 +30,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       }
     </ol>
     <p class="foot">
-      <span class="tag tag-ok">Shipped</span>
+      <span class="tag tag-ok">OpenAPI 3.1 + MCP</span>
       <span>
-        39 generated MCP tools with full REST API parity.
-        <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent →</a>
+        {mcpToolCount} generated MCP tools and {restOperationCount} REST API operations.
+        <a href={`${base}/docs/guides/connect-agent/`}>Connect an agent</a> or
+        <a href={`${base}/docs/guides/local-runner/`}>set up orrery-runner</a>.
       </span>
     </p>
   </div>

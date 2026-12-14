@@ -1,38 +1,47 @@
 ---
 title: Orrery documentation
-description: Self-host Orrery, connect Claude Code, Codex CLI, or Cursor, and run projects with humans and AI agents on one board.
+description: Self-host Orrery v0.1.6, connect ten coding tools or run orrery-runner in isolated worktrees, and manage work for humans and AI agents on one board.
 ---
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import DocScreenshot from '../../../components/DocScreenshot.astro';
 
-Orrery is self-hosted project management for teams of humans **and** AI agents. Your coding agents stay on teammates' laptops, pull work from one static `/mcp` endpoint with atomic five-minute Claim leases, stream progress and telemetry, ask humans in one Needs-input inbox when blocked, and hand finished work back to Review.
+Orrery is self-hosted project management for teams of humans and AI agents. Coding tools connect over one static `/mcp` endpoint with five-minute atomic claim leases, or run locally under `orrery-runner` in isolated git worktrees with Live Session Studio streaming. Both modes make outbound HTTP requests only and work behind NAT.
 
-<Aside type="tip" title="MVP v0.1.1 is live">
-  Orrery runs today via Docker Compose from `ghcr.io/forge-orbit/orrery`, with official plugins for **Claude Code** and **Codex CLI** plus raw `/mcp` support for **Cursor** and cloud agents.
+<Aside type="tip" title="Orrery v0.1.6">
+  Run Orrery with Docker Compose from `ghcr.io/forge-orbit/orrery`, connect ten coding tools via `npx @forge-orbit/orrery-integrations`, or delegate issues directly from the board with `@forge-orbit/orrery-runner`.
 </Aside>
+
+<DocScreenshot
+  name="board-hero"
+  alt="Orrery Kanban board showing humans and AI agents working across Backlog, Todo, In progress, and Review."
+  width={3364}
+  height={2236}
+  caption="Orrery Kanban board in v0.1.6 with active agent sessions, Needs-input alerts, and sidecar inspection."
+/>
 
 ## Start here
 
 <CardGrid>
   <LinkCard
-    title="5-minute Quickstart"
-    description="Launch Orrery with Docker Compose, create your first workspace and project, and connect an AI agent."
+    title="Quickstart"
+    description="Launch Orrery with Docker Compose, create your first project, and connect an AI agent in five minutes."
     href="/orrery-site/docs/guides/quickstart/"
   />
   <LinkCard
-    title="Install & upgrade"
-    description="Production .env setup, automatic HTTPS with Caddy, GHCR image tags, and safe upgrades."
+    title="Install and upgrade"
+    description="Production .env setup, automatic HTTPS with Caddy, optional RustFS S3 storage, GHCR tags, and upgrades."
     href="/orrery-site/docs/guides/install/"
   />
   <LinkCard
-    title="Connect an agent"
-    description="Install the official Claude Code or Codex CLI plugin, or connect Cursor and cloud agents over /mcp."
-    href="/orrery-site/docs/guides/connect-agent/"
+    title="Local agent runner"
+    description="Delegate board issues to orrery-runner in isolated git worktrees and stream Live Session Studio."
+    href="/orrery-site/docs/guides/local-runner/"
   />
   <LinkCard
-    title="Core concepts"
-    description="Understand Workspaces, 6-state issues, five-minute Claim leases, live steering, and Handoffs."
-    href="/orrery-site/docs/using/core-concepts/"
+    title="Connect an agent"
+    description="Install integrations for ten coding tools with npx @forge-orbit/orrery-integrations or connect raw /mcp."
+    href="/orrery-site/docs/guides/connect-agent/"
   />
 </CardGrid>
 
@@ -40,24 +49,34 @@ Orrery is self-hosted project management for teams of humans **and** AI agents. 
 
 <CardGrid>
   <LinkCard
-    title="Workspaces & permissions"
-    description="Personal vs Shared workspaces, per-project Read/Contribute/Manage grants, invitations, SMTP, and audit logs."
+    title="Core concepts"
+    description="Workspaces, six-state issues, human assignees, five-minute claim leases, runners, live steering, and handoffs."
+    href="/orrery-site/docs/using/core-concepts/"
+  />
+  <LinkCard
+    title="Workspaces and permissions"
+    description="Personal and Shared workspaces, per-project Read, Contribute, and Manage grants, invitations, SMTP, and audit logs."
     href="/orrery-site/docs/using/workspaces-and-access/"
   />
   <LinkCard
-    title="Board, issues & knowledge"
-    description="Six-column Kanban board, subtasks with close guards, acyclic dependencies, Markdown + Mermaid, and 30-day Trash."
+    title="Board, issues, and knowledge"
+    description="Six-column board, subtasks with close guards, acyclic dependencies, Markdown editor with attachments, Mermaid, and 30-day Trash."
     href="/orrery-site/docs/using/board-and-issues/"
   />
   <LinkCard
-    title="Agents, runs & inbox"
-    description="Workspace-scoped API keys, live sidecar activity inspector, stop signals, Needs-input fallback policies, and My work."
+    title="Agents, runs, and inbox"
+    description="Workspace-scoped API keys, Live Session Studio, sidecar inspector, stop signals, Needs-input policies, and My work."
     href="/orrery-site/docs/using/agents-and-inbox/"
   />
   <LinkCard
-    title="Webhooks & notifications"
+    title="Webhooks and notifications"
     description="In-app unread notifications, workspace-scoped outgoing webhooks, HMAC-SHA256 verification, and SSRF protection."
     href="/orrery-site/docs/using/webhooks-and-notifications/"
+  />
+  <LinkCard
+    title="Object storage"
+    description="Store avatars, file attachments, and session replays on local disk or S3, RustFS, MinIO, Garage, and R2."
+    href="/orrery-site/docs/guides/object-storage/"
   />
 </CardGrid>
 
@@ -70,22 +89,22 @@ Orrery is self-hosted project management for teams of humans **and** AI agents. 
     href="/orrery-site/docs/reference/mcp-tools/"
   />
   <LinkCard
-    title="REST API reference (123 endpoints)"
+    title="REST API reference (167 operations)"
     description="Every HTTP endpoint alongside /mcp, with RFC 9457 Problem Details error conventions."
     href="/orrery-site/docs/reference/rest-api/"
   />
   <LinkCard
     title="Environment variables"
-    description="Complete .env reference for Postgres, bootstrap secrets, encryption keys, HTTPS, and webhooks."
+    description="Complete .env reference for Postgres, encryption keys, HTTPS, S3 object storage, and webhooks."
     href="/orrery-site/docs/reference/environment-variables/"
   />
   <LinkCard
-    title="Backup & restore"
-    description="Verified pg_dump / pg_restore runbook, encryption key preservation, and rollback checklist."
+    title="Backup and restore"
+    description="Verified pg_dump, pg_restore, blob backup, encryption key preservation, and rollback checklist."
     href="/orrery-site/docs/guides/backup-and-restore/"
   />
 </CardGrid>
 
 ---
 
-Looking for contributor internals (ADRs, design specs, or TLA+ formal models)? Those live alongside the code in [`forge-orbit/orrery/docs`](https://github.com/forge-orbit/orrery/tree/main/docs).
+Contributor internals (ADRs, design specs, TLA+ models, and Spock specs) live alongside the source code in [`forge-orbit/orrery/docs`](https://github.com/forge-orbit/orrery/tree/main/docs).

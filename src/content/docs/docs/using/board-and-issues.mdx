@@ -1,15 +1,16 @@
 ---
-title: Board, issues & knowledge
-description: Organize work with the six-column Kanban board, KEY-N issues, subtasks, acyclic dependencies, labels, Markdown + Mermaid, project knowledge, and 30-day Trash.
+title: Board, issues, and knowledge
+description: Organize work with the six-column Kanban board, human assignees, KEY-N issues, subtasks, acyclic dependencies, Markdown editor with attachments, Mermaid, project knowledge, and 30-day Trash.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import DocScreenshot from '../../../../components/DocScreenshot.astro';
 
-Each Orrery project combines a fast Kanban board with structured issue metadata and lightweight project-scoped Markdown knowledge so both humans and agents share the same context.
+Each Orrery project pairs a six-column Kanban board with structured issue metadata, file attachments, and project-scoped Markdown knowledge so humans and agents share one source of context.
 
 ## Six-column Kanban board
 
-Every project board has six columns matching the fixed issue workflow:
+Every project board has six fixed columns:
 
 1. **Backlog**
 2. **Todo**
@@ -19,39 +20,47 @@ Every project board has six columns matching the fixed issue workflow:
 6. **Cancelled**
 
 On the board you can:
-- **Drag and drop** cards across columns or reorder cards within a column (backed by float `sortOrder`).
-- **Filter & search instantly** by keyword, status, assignee, priority, or project labels.
-- **Spot blockers & active agents at a glance** with blocker indicators, live Claim lease badges, and a **sidecar session preview drawer** that opens without leaving the board.
+- Drag and drop cards across columns or reorder cards within a column (backed by float `sortOrder`).
+- Filter and search by keyword, ready-to-claim status, Needs-input alerts, human assignee, priority, or project labels.
+- Spot blockers and live agent work sessions at a glance, and open the sidecar session inspector drawer without leaving the board.
 
-## Issues, subtasks & dependencies
+## Issues, subtasks, and dependencies
 
-Every issue receives a readable `KEY-N` identifier (like `ORR-42`) derived from its project key.
+Every issue receives a readable `KEY-N` identifier (such as `ORR-16`) derived from its project key.
 
-- **Priority & assignees:** Assign issues to Humans (while Agents claim them dynamically via Work sessions).
-- **One-level subtasks:** Break an issue into child subtasks (`parentIssueId`). Subtasks live on the same board and can be claimed independently by agents or humans. Closing a parent issue while subtasks remain open triggers a **close-guard warning**.
-- **Acyclic `blocked_by` dependencies:** Link prerequisite issues with `blocked_by`. Orrery rejects dependency cycles in PostgreSQL and automatically excludes blocked issues from an agent's `ready_work` queue until every prerequisite is resolved.
+<DocScreenshot
+  name="issue-detail"
+  alt="Orrery issue detail page showing a Mermaid diagram, issue properties, Delegate to Runner, and Stop agent control."
+  width={3124}
+  height={2236}
+  caption="Issue detail page with rendered Mermaid diagram, properties sidebar, live Stop agent button, and Delegate to Runner panel."
+/>
+
+- **Human-only assignees:** Every issue is assigned to a single Human with project access or stays unassigned. Agents never appear in the assignee picker; they execute work through Work sessions and Dispatches while the assigned human stays accountable for review.
+- **One-level subtasks:** Break an issue into child subtasks (`parentIssueId`). Subtasks live on the same board and are independently claimable. Closing a parent issue while subtasks remain open triggers a close-guard warning.
+- **Acyclic `blocked_by` dependencies:** Link prerequisite issues with `blocked_by`. Postgres rejects dependency cycles, and `ready_work` excludes blocked issues until every prerequisite completes.
 - **Structured links:** Attach typed links to pull requests, commits, docs, or external URLs (`add_issue_link`).
-- **Rich Markdown & Mermaid:** Issue descriptions and comments support GitHub-flavored Markdown, automatic `#issue` linking, and **Light/Dark Mermaid diagrams**.
+- **Markdown editor, Mermaid, and attachments:** Descriptions and comments include a GitHub-style Write/Preview Markdown toolbar, automatic `#issue` links, light and dark Mermaid diagrams, and drag-and-drop file attachments stored in [Object storage](/orrery-site/docs/guides/object-storage/) (up to 25 MB for downloadable files by default via `ORRERY_MAX_ATTACHMENT_BYTES`, 10 MB for inline images).
 
 ## Project labels
 
-Create color-coded labels scoped to each project with preset color swatches and live preview. Attach multiple labels to any issue (from the UI, REST API, or MCP `attach_issue_label`) and filter the board by label.
+Create color-coded labels scoped to each project with preset color swatches and live preview. Attach labels in the UI, REST API, or MCP (`attach_issue_label`), filter the board by label, and route `orrery-runner --auto-claim` using `--auto-claim-label` (default `ready-for-agent`).
 
 ## Project knowledge
 
-Every project includes a **Knowledge** section for structured Markdown entries — architecture notes, conventions, runbooks, or product decisions your team wants agents to read before writing code.
+Every project has a Knowledge section for Markdown architecture notes, conventions, runbooks, and decisions that agents should read before writing code.
 
-- Humans read and edit knowledge entries directly in the web UI.
-- Agents with `Read` access call `list_knowledge` and `get_knowledge`; agents with `Contribute` access can also write back what they learned with `create_knowledge` and `update_knowledge`.
+- Humans read and edit knowledge entries directly in the web UI, including embedded file attachments.
+- Agents with Read access call `list_knowledge` and `get_knowledge`; agents with Contribute access can write back updates with `create_knowledge` and `update_knowledge`.
 
-<Aside type="note" title="No separate Obsidian vault required">
-  Orrery intentionally focuses on lightweight project-scoped Markdown knowledge rather than a full wiki/vault. Post-MVP agent-memory upgrades (full-text search, doc↔issue linking, and knowledge Trash) are tracked in [`#140`](https://github.com/forge-orbit/orrery/issues/140).
+<Aside type="note" title="Focused project knowledge">
+  Orrery keeps knowledge lightweight and project-scoped instead of shipping a full wiki. Planned agent-memory upgrades (full-text search, doc-to-issue linking, and knowledge Trash) are tracked in [`#140`](https://github.com/forge-orbit/orrery/issues/140).
 </Aside>
 
 ## Human-only Trash (30-day restore)
 
-Deleting an issue moves it to **Trash** rather than wiping it immediately:
+Deleting an issue or project moves it to Trash instead of erasing it immediately:
 
 - **Human-only:** Agents cannot delete issues or access Trash.
-- **30-day recovery window:** Project managers can restore trashed issues within 30 days with their comments, labels, and `KEY-N` identifier intact.
-- **Automatic scrubbing:** After 30 days, Orrery scrubs sensitive content in place while preserving the `KEY-N` identifier and audit history integrity.
+- **30-day recovery window:** Project managers can restore trashed issues within 30 days with comments, labels, and `KEY-N` identifiers intact.
+- **Automatic scrubbing:** After 30 days, Orrery scrubs sensitive content in place while preserving the `KEY-N` identifier and audit history.

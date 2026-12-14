@@ -1,16 +1,16 @@
 ---
-title: Install & upgrade
-description: Deploy Orrery in production with Docker Compose, automatic HTTPS via Caddy, GHCR image tags, and safe upgrades.
+title: Install and upgrade
+description: Deploy Orrery in production with Docker Compose, automatic HTTPS via Caddy, optional S3/RustFS object storage, GHCR image tags, and safe upgrades.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Orrery ships as a single self-hosted container (`ghcr.io/forge-orbit/orrery`) backed by PostgreSQL 18. The bundled `compose.yaml` runs the app on port `8080`, stores database state on a private Docker volume (`pgdata`), and includes an optional Caddy profile for automatic Let's Encrypt HTTPS.
+Orrery ships as a single self-hosted container (`ghcr.io/forge-orbit/orrery`) backed by PostgreSQL 18. The supplied `compose.yaml` serves the app on port `8080`, stores database state on the `pgdata` volume, stores uploaded blobs on the `orrery-data` volume, and includes optional Compose profiles for Caddy HTTPS (`--profile tls`) and RustFS S3 storage (`--profile storage`).
 
 **Requirements:**
 - Docker Engine with the Compose plugin (`docker compose`)
-- Port `8080` free (plus ports `80` and `443` if you enable the Caddy TLS profile)
-- A domain name pointing to your host if teammates' agents will connect remotely
+- Port `8080` free, plus ports `80` and `443` if you enable the Caddy TLS profile
+- A domain name pointing to your host if teammates' agents connect remotely
 
 ## Install with Docker Compose
 
@@ -33,21 +33,21 @@ Orrery ships as a single self-hosted container (`ghcr.io/forge-orbit/orrery`) ba
    openssl rand -base64 32   # ORRERY_ENCRYPTION_KEY
    ```
 
-   Edit `.env` and set the required values:
+   Set these required values in `.env`:
 
    | Variable | Requirement | Purpose |
    | --- | --- | --- |
-   | `POSTGRES_PASSWORD` | Letters & digits only | Embedded in `DATABASE_URL` for Postgres 18. |
-   | `BOOTSTRAP_SECRET` | 32+ characters | Protects `/setup` for creating the first administrator. Remove after setup. |
-   | `ORRERY_ENCRYPTION_KEY` | Base64 of 32 bytes | Encrypts SMTP passwords and webhook signing secrets at rest. **Back this up separately.** |
-   | `PUBLIC_URL` | Exact public URL | e.g. `https://orrery.example.com`. `/mcp` only accepts requests matching this host. |
+   | `POSTGRES_PASSWORD` | Letters and digits only | Embedded in `DATABASE_URL` for Postgres 18. |
+   | `BOOTSTRAP_SECRET` | 32+ characters | Protects `/setup` when creating the first administrator. Remove after setup. |
+   | `ORRERY_ENCRYPTION_KEY` | Base64 of 32 bytes | Encrypts SMTP passwords and webhook signing secrets at rest. Back this up separately. |
+   | `PUBLIC_URL` | Exact public URL | Example: `https://orrery.example.com`. `/mcp` accepts requests for this host only. |
 
-   See the complete [Environment variables reference](/orrery-site/docs/reference/environment-variables/) for optional knobs like `ORRERY_VERSION`, `LOG_LEVEL`, and `ORRERY_WEBHOOK_ALLOW_PRIVATE_URLS`.
+   See [Environment variables](/orrery-site/docs/reference/environment-variables/) for all optional settings, including `ORRERY_VERSION`, object storage, `LOG_LEVEL`, and `ORRERY_WEBHOOK_ALLOW_PRIVATE_URLS`.
 
 3. **Pull the GHCR image and start the stack**
 
    <Aside type="caution" title="Always pull before up">
-     `compose.yaml` declares both `image:` and `build: .`. On a fresh host, running `docker compose up -d` without `pull` first builds from source instead of downloading the prebuilt GHCR image.
+     `compose.yaml` declares both `image:` and `build: .`. On a fresh host, running `docker compose up -d` without `pull` builds from source instead of downloading the prebuilt GHCR image.
    </Aside>
 
    ```sh
@@ -55,7 +55,7 @@ Orrery ships as a single self-hosted container (`ghcr.io/forge-orbit/orrery`) ba
    docker compose up -d
    ```
 
-   (If you intentionally want to build from a local checkout instead, run `docker compose up -d --build`.)
+   To build from a local checkout instead, run `docker compose up -d --build`.
 
 4. **Complete first-run setup and lock `/setup`**
 
@@ -76,9 +76,9 @@ Orrery ships as a single self-hosted container (`ghcr.io/forge-orbit/orrery`) ba
 
 ## Automatic HTTPS with Caddy
 
-Agents on teammates' laptops should talk to Orrery over HTTPS. If you don't already have a reverse proxy, use the built-in Caddy profile:
+Agents on teammates' laptops should connect to Orrery over HTTPS. If you do not already run a reverse proxy, use the built-in Caddy profile:
 
-1. Point DNS for your domain (e.g. `orrery.example.com`) at the host and ensure ports `80` and `443` are reachable.
+1. Point DNS for your domain (for example `orrery.example.com`) at the host and allow inbound traffic on ports `80` and `443`.
 2. Set both variables in `.env`:
 
    ```dotenv
@@ -93,19 +93,32 @@ Agents on teammates' laptops should talk to Orrery over HTTPS. If you don't alre
    docker compose --profile tls up -d
    ```
 
-Caddy obtains and renews a Let's Encrypt certificate automatically using `deploy/Caddyfile`, proxies traffic to `orrery:8080`, and persists certificate state in the `caddy-data` and `caddy-config` volumes.
+Caddy obtains and renews a Let's Encrypt certificate using `deploy/Caddyfile`, proxies traffic to `orrery:8080`, and stores certificate state in the `caddy-data` and `caddy-config` volumes.
 
-If you run your own reverse proxy (Nginx, Traefik, Cloudflare Tunnel, etc.), skip `--profile tls`, proxy directly to `127.0.0.1:8080`, and keep `PUBLIC_URL` set to the exact external `https://` URL.
+If you run your own reverse proxy (Nginx, Traefik, or Cloudflare Tunnel), omit `--profile tls`, proxy directly to `127.0.0.1:8080`, and set `PUBLIC_URL` to the exact external `https://` URL.
+
+## S3-compatible object storage (`--profile storage`)
+
+A plain `docker compose up -d` runs Orrery and Postgres only, storing avatars, issue attachments, and archived Live Session Studio replays on the local `orrery-data` volume.
+
+To store blobs in RustFS, MinIO, Garage, AWS S3, or Cloudflare R2, set `ORRERY_STORAGE_DRIVER=s3` and the `ORRERY_S3_*` variables in `.env`. To run the bundled RustFS service alongside Orrery, start with:
+
+```sh
+docker compose --profile storage pull
+docker compose --profile storage up -d
+```
+
+See [Object storage](/orrery-site/docs/guides/object-storage/) for bucket creation, all S3 variables, blob backup, and migration commands between local disk and S3.
 
 ## Upgrading
 
-Published images on `ghcr.io/forge-orbit/orrery` are tagged by exact version (`0.1.1`), minor stream (`0.1`), and `latest`. Pin an exact tag in `.env` for predictable upgrades:
+Published images on `ghcr.io/forge-orbit/orrery` are tagged by exact version (`0.1.6`), minor stream (`0.1`), and `latest`. Pin an exact tag in `.env` for repeatable upgrades:
 
 ```dotenv
-ORRERY_VERSION=0.1.1
+ORRERY_VERSION=0.1.6
 ```
 
-Before upgrading, [take a verified database backup](/orrery-site/docs/guides/backup-and-restore/) and record your current `ORRERY_VERSION`. Then pull and restart only the app container — Orrery runs Drizzle database migrations automatically on startup while preserving the Postgres volume:
+Before upgrading, follow [Backup and restore](/orrery-site/docs/guides/backup-and-restore/) and note your current `ORRERY_VERSION`. Then pull and recreate the app container. Orrery applies Drizzle SQL migrations automatically on startup while preserving `pgdata` and `orrery-data`:
 
 ```sh
 docker compose pull orrery
@@ -118,11 +131,11 @@ docker compose logs -f orrery
 ```sh
 docker compose ps                  # container status
 docker compose logs -f orrery      # structured JSON server logs
-docker compose restart orrery      # apply .env changes (use --force-recreate if env changed)
+docker compose restart orrery      # restart app (use --force-recreate after .env edits)
 ```
 
 ## Next steps
 
-- [Backup & restore](/orrery-site/docs/guides/backup-and-restore/) — protect your Postgres data and `ORRERY_ENCRYPTION_KEY`.
-- [Connect an agent](/orrery-site/docs/guides/connect-agent/) — wire up Claude Code, Codex CLI, or Cursor.
-- [Workspaces & permissions](/orrery-site/docs/using/workspaces-and-access/) — configure SMTP, invite teammates, and set up Shared workspaces.
+- [Object storage](/orrery-site/docs/guides/object-storage/) to configure local disk or S3/RustFS blob storage.
+- [Backup and restore](/orrery-site/docs/guides/backup-and-restore/) to protect Postgres data, uploaded blobs, and `ORRERY_ENCRYPTION_KEY`.
+- [Local agent runner](/orrery-site/docs/guides/local-runner/) or [Connect an agent](/orrery-site/docs/guides/connect-agent/) to wire up coding tools.

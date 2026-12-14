@@ -1,13 +1,13 @@
 ---
 title: Quickstart
-description: Go from zero to a running Orrery instance with your first connected AI agent in five minutes.
+description: Start a local Orrery instance on http://localhost:8080, create a project and issue, and connect your first AI agent in five minutes.
 ---
 
 import { Steps, Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-This guide gets a local Orrery instance running on `http://localhost:8080`, creates your first project and issue, and connects an agent to claim and work it.
+This guide starts a local Orrery instance on `http://localhost:8080`, creates a project and issue, and connects an agent to work on it.
 
-**Prerequisites:** Docker Engine with the Compose plugin (`docker compose`), plus Node.js 22+ on your machine if you install the Claude Code or Codex CLI plugin.
+**Prerequisites:** Docker Engine with the Compose plugin (`docker compose`). Connecting tools with the installer needs Node.js 22+; running `orrery-runner` needs Node.js 26+.
 
 <Steps>
 
@@ -19,14 +19,14 @@ This guide gets a local Orrery instance running on `http://localhost:8080`, crea
    cp .env.example .env
    ```
 
-   Generate a bootstrap secret and an encryption key, then paste them into `.env` along with a letters-and-digits `POSTGRES_PASSWORD`:
+   Generate a bootstrap secret and an encryption key, then paste them into `.env` with a letters-and-digits `POSTGRES_PASSWORD`:
 
    ```sh
-   openssl rand -hex 32      # -> BOOTSTRAP_SECRET
-   openssl rand -base64 32   # -> ORRERY_ENCRYPTION_KEY
+   openssl rand -hex 32      # BOOTSTRAP_SECRET
+   openssl rand -base64 32   # ORRERY_ENCRYPTION_KEY
    ```
 
-   Your `.env` needs at least these four lines for local testing:
+   Set at least these four lines in `.env` for local testing:
 
    ```dotenv
    POSTGRES_PASSWORD=localdevpassword123
@@ -42,7 +42,7 @@ This guide gets a local Orrery instance running on `http://localhost:8080`, crea
    docker compose up -d
    ```
 
-   Verify the server is healthy:
+   Verify both health probes return HTTP 200:
 
    ```sh
    curl -fsS http://localhost:8080/healthz
@@ -53,72 +53,61 @@ This guide gets a local Orrery instance running on `http://localhost:8080`, crea
 
    Open [http://localhost:8080/setup](http://localhost:8080/setup), enter your `BOOTSTRAP_SECRET`, and create your admin account.
 
-   After setup completes, remove `BOOTSTRAP_SECRET` from `.env` and recreate the app container so `/setup` stays locked permanently:
+   Remove `BOOTSTRAP_SECRET` from `.env` and recreate the app container so `/setup` stays closed permanently:
 
    ```sh
    docker compose up -d --force-recreate orrery
    ```
 
-4. **Create a project, an issue, and an agent API key**
+4. **Create a project, an issue, and an agent**
 
    Sign in at [http://localhost:8080](http://localhost:8080):
 
-   - Open your **Personal workspace** (or create a **Shared workspace**).
-   - Create a project (for example, key `APP`), then add an issue in the **Todo** column.
-   - Go to **Agents**, register a new agent (for example `claude-code`), and issue it a **workspace-scoped API key**. Copy the key — it is shown once.
+   - Open your Personal workspace or create a Shared workspace.
+   - Create a project (for example, key `APP`) and add an issue in the Todo column.
+   - Open Agents and register an agent (for example `claude-code`). If you connect over MCP, issue a workspace-scoped API key and copy it immediately because Orrery displays it once.
 
-5. **Connect your coding agent**
-
-   Export the server URL and API key in the shell your harness inherits:
-
-   ```sh
-   export ORRERY_URL="http://localhost:8080"
-   export ORRERY_API_KEY="<your workspace-scoped API key>"
-   ```
+5. **Connect an agent or start the local runner**
 
    <Tabs>
-     <TabItem label="Claude Code">
-       Inside Claude Code, install the official plugin from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations):
-
-       ```text
-       /plugin marketplace add forge-orbit/orrery-integrations
-       /plugin install orrery@forge-orbit
-       ```
-     </TabItem>
-     <TabItem label="Codex CLI">
-       Install the official plugin and then open `/hooks` in Codex to review and trust the lifecycle hooks:
+     <TabItem label="Interactive installer (10 tools)">
+       Run the official TUI installer from [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations). It detects installed coding tools, writes `~/.config/orrery/config.json` plus a `0600` `agent.key`, installs MCP and lifecycle hooks, and verifies `/mcp` connectivity:
 
        ```sh
-       codex plugin marketplace add forge-orbit/orrery-integrations
-       codex plugin add orrery@forge-orbit
+       npx @forge-orbit/orrery-integrations
        ```
      </TabItem>
-     <TabItem label="Cursor">
-       Add `.cursor/mcp.json` to your repository:
+     <TabItem label="Local runner (worktrees + Live Studio)">
+       Install `@forge-orbit/orrery-runner` (Node.js 26+), enroll your machine once in the browser, bind your repository, and start listening for board dispatches:
 
-       ```json
-       {
-         "mcpServers": {
-           "orrery": {
-             "url": "http://localhost:8080/mcp",
-             "headers": {
-               "Authorization": "Bearer <your API key>"
-             }
-           }
-         }
-       }
+       ```sh
+       npm install -g @forge-orbit/orrery-runner
+       orrery-runner login --server http://localhost:8080
+       cd /path/to/repo
+       orrery-runner init
+       orrery-runner start
+       ```
+
+       No long-lived workspace API key is written to disk. Click Delegate to Runner on `APP-1` in the web UI.
+     </TabItem>
+     <TabItem label="Raw /mcp (any client)">
+       Connect any Streamable HTTP MCP client to `http://localhost:8080/mcp` with `Authorization: Bearer <API key>`. For example, in Claude Code:
+
+       ```sh
+       claude mcp add --transport http orrery http://localhost:8080/mcp \
+         --header "Authorization: Bearer <your API key>"
        ```
      </TabItem>
    </Tabs>
 
-6. **Watch your agent work the board**
+6. **Watch the agent work the board**
 
-   Ask your agent: _"Check Orrery for ready work in project APP, claim the top issue, report progress, and submit it for review when done."_
+   With MCP, ask your coding tool: "Check Orrery for ready work in project APP, claim the top issue, report progress, and submit it for review when done." With `orrery-runner`, click Delegate to Runner on the issue or run `orrery-runner work APP-1`.
 
-   Open the project board in Orrery to watch the issue move to **In progress** with an active five-minute Claim lease, stream live activity into the sidecar inspector, and land in **Review** with a Handoff summary for you to approve.
+   Open the project board to see the issue move to In progress with an active five-minute claim lease, stream activity to the sidecar inspector or Live Session Studio, and land in Review with a handoff summary for your approval.
 
 </Steps>
 
-<Aside type="note" title="Deploying for a team over HTTPS?">
-  Teammates' laptops need a public HTTPS `PUBLIC_URL` because Orrery's `/mcp` endpoint validates the `Host` header against `PUBLIC_URL`. See [Install & upgrade](/orrery-site/docs/guides/install/) for built-in automatic HTTPS with Caddy (`--profile tls`).
+<Aside type="note" title="Deploying for a team over HTTPS">
+  Teammates' laptops need a public HTTPS `PUBLIC_URL` because Orrery's `/mcp` endpoint checks the `Host` header against `PUBLIC_URL`. Read [Install and upgrade](/orrery-site/docs/guides/install/) for automatic HTTPS with Caddy (`--profile tls`).
 </Aside>

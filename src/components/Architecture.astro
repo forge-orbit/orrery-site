@@ -1,27 +1,31 @@
 ---
 const clients = [
-  { name: 'Claude Code', where: 'Maya’s laptop' },
-  { name: 'Codex', where: 'Ari’s laptop' },
-  { name: 'Cursor', where: 'Sam’s laptop' },
+  { name: 'orrery-runner', where: 'Isolated git worktree + Live Studio' },
+  { name: 'Claude Code / Codex / Cursor', where: 'MCP + lifecycle hooks' },
+  { name: 'OpenCode / Pi / Hermes', where: 'In-process MCP + inbox wait' },
 ];
 ---
 
-<section class="section" id="tracks">
+<section class="section" id="architecture">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">Tracks, doesn’t run</span>
-      <h2>Your agents stay where they are.</h2>
+      <span class="eyebrow">Outbound only</span>
+      <h2>Your agents stay on your machines, behind NAT.</h2>
       <p>
-        Orrery doesn’t run agents or require an orchestration daemon. Agents keep running on
-        teammates’ laptops behind NAT and pull work over <a href="https://modelcontextprotocol.io">MCP</a>
-        with a workspace-scoped API key capped by their owner’s permissions. People use the same
-        server from the browser.
+        Connect coding tools directly over <a href="https://modelcontextprotocol.io">MCP</a> with a
+        workspace-scoped API key, or run <code>orrery-runner</code> locally to execute delegated
+        issues in isolated git worktrees with short-lived single-issue dispatch tokens. Both modes
+        make outbound HTTP requests only, with zero inbound ports on developer machines.
       </p>
     </div>
 
-    <div class="diagram" role="img" aria-label="Agents on team members' machines connect to the Orrery server over MCP with a workspace-scoped API key. People connect from a browser. The Orrery server and Postgres 18 run together in docker compose.">
+    <div
+      class="diagram"
+      role="img"
+      aria-label="Local runner processes, coding tools over MCP, and browsers on developer machines make outbound HTTP requests to the Orrery server and Postgres 18 running in Docker Compose."
+    >
       <div class="side">
-        <div class="label">Team members’ machines</div>
+        <div class="label">Developer machines (behind NAT)</div>
         {
           clients.map((c) => (
             <div class="node agent">
@@ -34,16 +38,16 @@ const clients = [
         <div class="node">
           <span class="circ"></span>
           <span class="name">Browser</span>
-          <span class="where">everyone</span>
+          <span class="where">Board, Inbox, Live Studio</span>
         </div>
       </div>
 
       <div class="wire">
-        <span class="wire-label">Pull MCP / HTTP<br />+ workspace API key</span>
+        <span class="wire-label">Outbound HTTPS<br />/mcp + runner API</span>
       </div>
 
       <div class="compose">
-        <div class="label">docker compose · optional Caddy TLS</div>
+        <div class="label">docker compose · optional Caddy TLS &amp; RustFS S3</div>
         <div class="server">
           <svg viewBox="112 128 288 256" width="30" height="27" aria-hidden="true">
             <rect x="120" y="136" width="64" height="240" rx="32" fill="currentColor"></rect>
@@ -58,7 +62,8 @@ const clients = [
         </div>
         <div class="link"></div>
         <div class="db">
-          <div class="name">PostgreSQL 18</div>
+          <div class="name">PostgreSQL 18 + Object storage</div>
+          <div class="where">Local volume by default, or S3 / RustFS / R2</div>
         </div>
       </div>
     </div>

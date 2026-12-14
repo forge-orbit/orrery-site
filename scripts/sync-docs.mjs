@@ -105,7 +105,7 @@ const MCP_GROUPS = [
   },
   {
     title: 'Work sessions & telemetry',
-    description: 'Pull ready work, hold five-minute atomic Claim leases, stream durable progress or ephemeral sidecar activity, and hand off for review.',
+    description: 'Pull ready work (with optional label filters), hold five-minute atomic claim leases, stream durable progress or sidecar activity, and hand off for review.',
     names: [
       'ready_work',
       'claim_issue',
@@ -190,11 +190,12 @@ function renderMcpTools(tools) {
 
 const REST_GROUPS = [
   { title: 'Health & first-run setup', prefixes: ['/healthz', '/readyz', '/api/setup'] },
-  { title: 'Authentication & account', prefixes: ['/api/auth', '/api/account'] },
+  { title: 'Authentication, account & avatars', prefixes: ['/api/auth', '/api/account', '/api/humans'] },
   { title: 'Workspaces, members, webhooks & invitations', prefixes: ['/api/workspaces', '/api/workspace-invitations', '/api/invitations', '/api/transfers'] },
-  { title: 'Projects, labels & knowledge', prefixes: ['/api/projects', '/api/labels', '/api/knowledge'] },
+  { title: 'Projects, labels, attachments & knowledge', prefixes: ['/api/projects', '/api/labels', '/api/knowledge'] },
   { title: 'Issues, work sessions & inbox', prefixes: ['/api/issues', '/api/inbox', '/api/questions'] },
   { title: 'Agents & runs', prefixes: ['/api/agents', '/api/runs'] },
+  { title: 'Local runners & hosts', prefixes: ['/api/runners', '/api/runner-hosts'] },
   { title: 'My work & notifications', prefixes: ['/api/my-work', '/api/notifications'] },
   { title: 'Instance administration & settings', prefixes: ['/api/admin', '/api/settings', '/api/installation'] },
 ];

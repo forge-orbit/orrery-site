@@ -1,0 +1,194 @@
+---
+import { screenshots } from '../data/site';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section class="section" id="screenshots">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Inside Orrery</span>
+      <h2>See the live interface, not mockups.</h2>
+      <p>
+        Every screen adapts to your light or dark theme automatically. Switch views below to inspect
+        Live Session Studio, the board sidecar, issue steering, the Needs-input inbox, My work, and
+        workspace runs.
+      </p>
+    </div>
+
+    <div class="gallery" data-gallery>
+      <div class="tablist" role="tablist" aria-label="Orrery product screenshots">
+        {
+          screenshots.map((shot, idx) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${shot.id}`}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              aria-controls={`panel-${shot.id}`}
+              tabindex={idx === 0 ? 0 : -1}
+              class="tab"
+              data-tab={shot.id}
+            >
+              {shot.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="panels">
+        {
+          screenshots.map((shot, idx) => (
+            <div
+              role="tabpanel"
+              id={`panel-${shot.id}`}
+              aria-labelledby={`tab-${shot.id}`}
+              class="panel"
+              hidden={idx !== 0}
+              data-panel={shot.id}
+            >
+              <div class="meta">
+                <h3>{shot.title}</h3>
+                <p>{shot.caption}</p>
+              </div>
+              <div class="shot-frame">
+                <picture>
+                  <source
+                    media="(prefers-color-scheme: dark)"
+                    srcset={`${base}/${shot.dark}`}
+                  />
+                  <img
+                    src={`${base}/${shot.light}`}
+                    alt={shot.alt}
+                    width={shot.width}
+                    height={shot.height}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                </picture>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((gallery) => {
+    const tabs = Array.from(gallery.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+    const panels = Array.from(gallery.querySelectorAll<HTMLElement>('[data-panel]'));
+
+    const activate = (id: string, focusTab = false) => {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.tab === id;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        if (active && focusTab) tab.focus();
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== id;
+      });
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.tab) activate(tab.dataset.tab);
+      });
+      tab.addEventListener('keydown', (event) => {
+        let nextIndex: number | null = null;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        if (nextIndex !== null) {
+          event.preventDefault();
+          const target = tabs[nextIndex]?.dataset.tab;
+          if (target) activate(target, true);
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+  .tablist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .tab {
+    appearance: none;
+    cursor: pointer;
+    padding: 8px 15px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .tab:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .tab[aria-selected='true'] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  .meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 720px;
+  }
+
+  .meta h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .meta p {
+    color: var(--muted);
+    font-size: 0.98rem;
+  }
+
+  .shot-frame {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow:
+      0 1px 0 var(--line),
+      0 26px 60px -32px rgb(20 22 27 / 0.28);
+  }
+
+  .shot-frame img {
+    width: 100%;
+    height: auto;
+  }
+</style>

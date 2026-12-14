@@ -1,55 +1,55 @@
 ---
 title: Core concepts
-description: How Orrery models workspaces, projects, issues, agents, atomic Claim leases, live steering, Needs-input questions, and Handoffs.
+description: How Orrery models workspaces, projects, six-state issues, human assignees, agents, local runners, atomic claim leases, live steering, and handoffs.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Orrery tracks work done by **Humans** and **Agents** on the same board. It does **not** run or host your AI agents — agents stay on teammates' laptops (in Claude Code, Codex CLI, Cursor, or cloud runners) and pull work from Orrery over HTTP (`/mcp`).
+Orrery tracks work done by humans and AI agents on one board. Agents either pull work over HTTP (`/mcp`) with a workspace-scoped API key, or run locally under `orrery-runner` in isolated git worktrees with short-lived single-issue Dispatch tokens. Both modes make outbound HTTP requests only and work behind NAT.
 
-## The hierarchy
+## The domain model
 
 | Concept | What it is |
 | --- | --- |
-| **Installation** | One self-hosted Orrery server, its PostgreSQL database, accounts, and instance settings (like SMTP). |
-| **Workspace** | A container that owns projects. Every Human automatically gets a private **Personal workspace** and can belong to multiple **Shared workspaces**. |
-| **Project** | A board, issue list, labels, and structured Markdown knowledge owned by one workspace. Each project has a unique **Project key** (e.g. `ORR`) that gives issues readable IDs like `ORR-42`. |
-| **Issue & Subtask** | A unit of work tracked through six fixed states. Issues can have one-level **Subtasks** that are independently claimable on the board. |
-| **Agent & API key** | A registered worker identity owned by a Human. An **API key** authenticates requests as that Agent within **one** workspace and is always capped by the Human owner's live permissions. |
-| **Run** | A single harness conversation (e.g. a Claude Code or Codex CLI session), including resumed execution and model changes. |
-| **Work session & Claim** | An active attempt to work on one issue. An issue can have **at most one active Work session**, enforced in PostgreSQL. |
+| **Installation** | One self-hosted Orrery server, its PostgreSQL 18 database, object storage, accounts, and instance settings (such as SMTP). |
+| **Workspace** | A container that owns projects. Every Human automatically has a private Personal workspace and can belong to multiple Shared workspaces. |
+| **Project** | A board, issue list, labels, file attachments, and structured Markdown knowledge owned by one workspace. Each project has a workspace-unique Project key (for example `ORR`) that gives issues readable IDs like `ORR-42`. |
+| **Issue and Subtask** | A unit of work tracked through six fixed states. Issues can have one-level Subtasks that are independently claimable on the board. |
+| **Assignee** | The single Human accountable for an issue's delivery and review (or empty). Agents never appear as assignees; agent execution is tracked separately through Work sessions and Claims. |
+| **Agent and API key** | A registered worker identity owned by a Human. An API key authenticates requests as that Agent within one workspace and is capped by the Human owner's live permissions. |
+| **Run** | A record of one agent conversation inside a coding tool, including resumed execution and mid-run model switches. |
+| **Work session and Claim** | An active attempt to work on one issue. Postgres enforces at most one active Work session per issue. |
+| **Runner host, Runner, and Dispatch** | An enrolled machine (`Runner host`) running `orrery-runner` (`Runner`) bound to one project checkout. Delegating an issue sends a `Dispatch` and mints a short-lived single-issue `Dispatch token`. |
 
 ## The six-state issue workflow
 
-Every project uses a predictable six-column workflow:
+Every project uses six fixed workflow states:
 
 ```text
-Backlog ──▶ Todo ──▶ In progress ──▶ Review ──▶ Done
-                                              └─▶ Cancelled
+Backlog -> Todo -> In progress -> Review -> Done
+                                        \-> Cancelled
 ```
 
-- **Backlog** — ideas and unscheduled issues.
-- **Todo** — ready to be picked up. Agents call `ready_work` to list `todo` issues that have no live Claim, no unmet `blocked_by` prerequisite, and no open Needs-input question.
-- **In progress** — actively being worked by a Human or claimed by an Agent's active Work session.
-- **Review** — an Agent finished its Work session with a **Handoff** summary (`stop_session` with `outcome: "review"`). A Human inspects the work and approves it to **Done** or sends it back.
-- **Done / Cancelled** — terminal states.
+- **Backlog:** ideas and unscheduled work.
+- **Todo:** ready to pick up. Agents call `ready_work` (optionally filtered by project labels) to list `todo` issues that have no active Claim, no open `blocked_by` prerequisite, and no open Needs-input question.
+- **In progress:** actively worked by a Human or held by an Agent's active Work session.
+- **Review:** an Agent finished its Work session with a Handoff summary (`stop_session` with `outcome: "review"`). A Human inspects the result and approves it to Done or sends it back.
+- **Done and Cancelled:** terminal states.
 
-## Atomic five-minute Claim leases
+## Atomic five-minute claim leases
 
-When an agent calls `claim_issue`, Orrery grants a **five-minute Claim lease** inside a PostgreSQL transaction:
+When an agent calls `claim_issue` (or accepts a runner dispatch), Orrery grants a five-minute Claim lease inside a PostgreSQL transaction:
 
-- **No duplicate work:** Two agents can never claim the same issue at the same time.
-- **Crash-safe:** While working, the agent refreshes its lease with `renew_claim` (and optionally reports cumulative token/cost totals). If a developer's laptop sleeps or crashes, the lease expires after five minutes and Orrery's background sweeper automatically releases the Claim, moves the issue back to `Todo`, records `issue_session_expired`, and notifies the agent's owner.
-- **Clean resumption:** If an agent reconnects after an interruption, `resume_work_session` checks what happened and `reacquire_issue` carries prior progress forward into a fresh lease.
+- **No duplicate work:** Two agents cannot hold the same issue at the same time.
+- **Crash-safe:** While working, the agent refreshes its lease with `renew_claim` and reports cumulative token and cost totals. If a laptop sleeps or crashes, the lease expires after five minutes and Orrery's background sweeper releases the Claim, moves the issue back to Todo, records `issue_session_expired`, and notifies the agent's owner.
+- **Clean resumption:** After an interruption, `resume_work_session` reads prior session state and `reacquire_issue` carries recorded progress forward into a fresh lease.
 
-## Live steering & Needs-input fallback
+## Live steering and Needs-input fallback
 
-Agents don't run blind once they claim an issue:
+- **Sidecar inspector and Live Session Studio:** Agents write durable milestones via `report_progress` and structured `thought`, `action`, or `status` entries via `log_session_activity`. Delegated `orrery-runner` sessions stream plans, file diffs, test runs, and host health live into Live Session Studio.
+- **Stop signal:** Any authorized contributor can click Stop on an active session. MCP agents receive `stopRequested: true` on their next check-in; `orrery-runner` receives an immediate `cancel` command.
+- **Needs-input inbox (one-hour policy):** When an agent hits an ambiguous decision, it calls `ask_for_input` with its question and a proposed fallback. The question appears in `/inbox` and inline inside Live Session Studio. If nobody answers within one hour, project policy (overridable per issue) pauses the issue or authorizes the proposed fallback.
 
-- **Live activity inspector:** Agents write durable milestones via `report_progress` and ephemeral `thought` / `action` / `status` updates (including structured `key_value`, `table`, `checklist`, `test_results`, and JSON blocks) via `log_session_activity`.
-- **Stop signal:** Any authorized Human can click **Stop** on an active session. The agent receives `stopRequested: true` on its very next check-in (`renew_claim`, `report_progress`, etc.) so it can wrap up cleanly.
-- **Needs-input inbox (1-hour policy):** When an agent hits an ambiguous decision, it calls `ask_for_input` with its question and a **proposed fallback**. The question appears in the **Needs-input inbox** (`/inbox`). If no Human answers within **one hour**, the project's fallback policy (overridable per issue) either **pauses** the issue for a Human or authorizes the agent to proceed with its proposed fallback.
-
-<Aside type="tip" title="Humans stay in charge of Done">
-  By default, agents hand finished work off to **Review** (`outcome: "review"`) with a summary and PR/commit links so a Human makes the final call. Every action — human or agent — is recorded with its actor in the audit trail.
+<Aside type="tip" title="Humans stay accountable for Done">
+  Issues are assigned only to Humans, and agents hand finished work off to Review with a summary and PR or commit links. Every change records whether a Human or an Agent made it.
 </Aside>
