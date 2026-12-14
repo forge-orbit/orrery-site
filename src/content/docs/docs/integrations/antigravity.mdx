@@ -1,0 +1,58 @@
+---
+title: Google Antigravity
+description: Install the official Orrery plugin for Google Antigravity App, CLI (agy), and IDE.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The official Google Antigravity plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
+
+One user-scope install lands in `~/.gemini/config/plugins/orrery/` and serves the Antigravity App, Antigravity CLI (`agy`), and Antigravity IDE together. It wires all 39 `/mcp` tools, marks `orrery_wait_for_input` eager so the agent can call it without an extra discovery turn, and reports lifecycle transitions to `POST /api/runs/hook`.
+
+## Recommended install (interactive TUI)
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Antigravity directly:
+npx @forge-orbit/orrery-integrations add antigravity
+```
+
+## Manual install
+
+<Steps>
+
+1. **Configure credentials**
+
+   Write `~/.config/orrery/config.json` pointing to a `0600` `agent.key` (recommended for the Antigravity App and IDE because GUI apps often launch without shell profile exports), or export `ORRERY_URL` and `ORRERY_API_KEY`.
+
+2. **Validate and install from a checkout or release archive**
+
+   ```sh
+   git clone https://github.com/forge-orbit/orrery-integrations.git
+   agy plugin validate --strict ./orrery-integrations/harnesses/antigravity
+   agy plugin install ./orrery-integrations/harnesses/antigravity
+   agy plugin list
+   ```
+
+3. **Review installed hooks**
+
+   Open **Customizations**, then **Installed** in the App, or run `/plugin` in `agy`.
+
+</Steps>
+
+## Lifecycle hooks and stdout contract
+
+| Antigravity event | Orrery event | Hook stdout |
+| --- | --- | --- |
+| `SessionStart` | `run_started` | `{}` (`--stdout=empty-json`) |
+| `PreInvocation` | `run_started` | `{}` (`--stdout=empty-json`) |
+| `PostInvocation`, `PostToolUse` | `run_heartbeat` | `{}` (`--stdout=empty-json`) |
+| `PreToolUse` | `run_heartbeat` | `{"decision":"allow"}` (`--stdout=decision-allow`) |
+| `Stop` (`fullyIdle: true`) | `run_ended` | `{}` (`--stdout=empty-json`) |
+| `Stop` (`fullyIdle` absent or `false`) | `run_heartbeat` | `{}` (`--stdout=empty-json`) |
+
+Each hook handler sets a 5-second timeout and aborts its HTTP POST after 2000 ms so Orrery reporting never stalls the agent loop.
+
+<Aside type="tip" title="Privacy and remote agents">
+  Hooks read only `conversationId`, `modelName`, `hookEventName`, and `fullyIdle`. Prompts, transcripts, artifacts, and tool arguments never leave your machine. Local stdio plugins run in the App, CLI, and IDE only, not inside `agy --remote-agent`.
+</Aside>

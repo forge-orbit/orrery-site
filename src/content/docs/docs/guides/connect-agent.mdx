@@ -57,16 +57,16 @@ All ten official integrations in [`forge-orbit/orrery-integrations`](https://git
 
 | Tool | Type | Distribution |
 | --- | --- | --- |
-| **Claude Code** | Bridge | Installer TUI or Claude Code plugin marketplace (`orrery@forge-orbit`) |
-| **Codex CLI** | Bridge | Installer TUI or repo plugin marketplace (`orrery@forge-orbit`) |
-| **Cursor (Grok Build)** | Bridge | Installer TUI or Cursor plugin marketplace |
-| **Devin CLI and Desktop** | Bridge | Installer TUI or `devin plugins install` |
-| **Gemini CLI** | Bridge | Installer TUI or `gemini extensions install` |
-| **Google Antigravity** | Bridge | Installer TUI or `agy plugin install` |
-| **Devin Cloud** | Cloud MCP | Devin Customize remote `/mcp` and `orrery-workflow` skill |
-| **Pi** | In-process | `npm` (`@forge-orbit/pi-orrery`) or `pi install` |
-| **OpenCode (V2)** | In-process | `npm` (`@forge-orbit/opencode-orrery`) or `opencode plugin add` |
-| **Hermes Agent** | In-process | `hermes plugins install` (Python 3.10+, standard library only) |
+| [**Claude Code**](/orrery-site/docs/integrations/claude-code/) | Bridge | Installer TUI or Claude Code plugin marketplace (`orrery@forge-orbit`) |
+| [**Codex CLI**](/orrery-site/docs/integrations/codex/) | Bridge | Installer TUI or repo plugin marketplace (`orrery@forge-orbit`) |
+| [**Cursor (Grok Build)**](/orrery-site/docs/integrations/cursor/) | Bridge | Installer TUI or Cursor plugin marketplace |
+| [**Devin CLI and Desktop**](/orrery-site/docs/integrations/devin/) | Bridge | Installer TUI or `devin plugins install` |
+| [**Gemini CLI**](/orrery-site/docs/integrations/gemini-cli/) | Bridge | Installer TUI or `gemini extensions install` |
+| [**Google Antigravity**](/orrery-site/docs/integrations/antigravity/) | Bridge | Installer TUI or `agy plugin install` |
+| [**Devin Cloud**](/orrery-site/docs/integrations/devin/#devin-cloud) | Cloud MCP | Devin Customize remote `/mcp` and `orrery-workflow` skill |
+| [**Pi**](/orrery-site/docs/integrations/pi/) | In-process | `npm` (`@forge-orbit/pi-orrery`) or `pi install` |
+| [**OpenCode (V2)**](/orrery-site/docs/integrations/opencode/) | In-process | `npm` (`@forge-orbit/opencode-orrery`) or `opencode plugin add` |
+| [**Hermes Agent**](/orrery-site/docs/integrations/hermes/) | In-process | `hermes plugins install` (Python 3.10+, standard library only) |
 
 Bridge integrations translate lifecycle events to `POST /api/runs/hook`, proxy `/mcp`, and add `orrery_wait_for_input`. In-process integrations load inside the tool's native runtime with zero external runtime dependencies.
 
@@ -153,5 +153,5 @@ If you prefer installing a plugin manually or connecting directly to `/mcp` with
 ## Next steps
 
 - [Local agent runner](/orrery-site/docs/guides/local-runner/) to delegate issues into isolated git worktrees with Live Session Studio.
-- [Claude Code plugin](/orrery-site/docs/integrations/claude-code/) and [Codex CLI plugin](/orrery-site/docs/integrations/codex/) for hook details and privacy rules.
+- Per-tool guides in the sidebar: [Claude Code](/orrery-site/docs/integrations/claude-code/), [Codex CLI](/orrery-site/docs/integrations/codex/), [Cursor](/orrery-site/docs/integrations/cursor/), [Devin](/orrery-site/docs/integrations/devin/), [Gemini CLI](/orrery-site/docs/integrations/gemini-cli/), [Google Antigravity](/orrery-site/docs/integrations/antigravity/), [OpenCode](/orrery-site/docs/integrations/opencode/), [Pi](/orrery-site/docs/integrations/pi/), and [Hermes Agent](/orrery-site/docs/integrations/hermes/).
 - [MCP tools reference](/orrery-site/docs/reference/mcp-tools/) for all 39 tools available at `/mcp`.

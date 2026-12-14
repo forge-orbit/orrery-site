@@ -1,0 +1,48 @@
+---
+title: Cursor (Grok Build)
+description: Install the official Orrery plugin for Cursor (Grok Build) to wire /mcp tools, lifecycle hooks, and live inbox waiting.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The official Cursor (Grok Build) plugin lives in [`forge-orbit/orrery-integrations`](https://github.com/forge-orbit/orrery-integrations) (MIT licensed, zero external runtime dependencies, requires Node.js 22+).
+
+It connects Cursor to all 39 Orrery `/mcp` tools, reports lifecycle events (`sessionStart`, `sessionEnd`, `beforeSubmitPrompt`, `preToolUse`, `postToolUse`, `postToolUseFailure`, `subagentStart`, `subagentStop`, and `stop`) to `POST /api/runs/hook`, and adds `orrery_wait_for_input` for live Needs-input inbox waiting.
+
+## Recommended install (interactive TUI)
+
+Run the installer to write `~/.config/orrery/config.json` plus a `0600` `agent.key`, install the Cursor plugin, and verify `/mcp` connectivity:
+
+```sh
+npx @forge-orbit/orrery-integrations
+# or install Cursor directly:
+npx @forge-orbit/orrery-integrations add cursor
+```
+
+## Manual install
+
+<Steps>
+
+1. **Configure credentials**
+
+   Use `~/.config/orrery/config.json` with a `0600` `agent.key`. This is recommended on the Cursor desktop app because GUI launches often do not inherit shell profile exports. You can also export `ORRERY_URL` and `ORRERY_API_KEY` (or `ORRERY_API_KEY_FILE`) if launching from a shell.
+
+2. **Add the Forge Orbit marketplace in Cursor**
+
+   Open **Customize**, then **Plugins** (or the [Cursor Marketplace](https://cursor.com/marketplace)), add `forge-orbit/orrery-integrations`, and install `orrery@forge-orbit`.
+
+3. **Review and trust the lifecycle hooks**
+
+   Accept the hook trust prompt when Cursor loads the plugin.
+
+</Steps>
+
+## Cursor-specific behavior
+
+- **Fail-closed permission hooks.** Cursor blocks an action if `preToolUse` or `subagentStart` exits `0` with empty stdout. Those hooks pass `--stdout=permission-allow` and print `{"permission":"allow"}`; all other hooks pass `--stdout=empty-json` and print `{}`.
+- **Guarded subagent reporting.** Child runs emit `child_started` and `child_ended` only when a non-empty `subagent_id` is present. When `subagentStop` omits `subagent_id`, the hook sends a parent `run_heartbeat` instead of creating an orphan row.
+- **Cloud Agents note.** Cursor Cloud Agents do not fire `sessionStart` or `sessionEnd` and ignore user-level `~/.cursor/` configs. Commit the plugin's `mcp.json` into the repository if you want `/mcp` tools in Cloud Agents.
+
+<Aside type="tip" title="Allowlisted metadata only">
+  Hooks read only conversation IDs, `model_id` or `model`, `cursor_version`, and subagent IDs. Prompts, transcripts, tool inputs, and tool outputs never leave your machine.
+</Aside>

@@ -61,17 +61,6 @@ When Claude Code claims an issue and calls `ask_for_input`, it can follow up wit
 ## Privacy and failure guarantees
 
 <Aside type="tip" title="Prompts and transcripts never leave your laptop">
-  - **Allowlisted metadata only:** Lifecycle hooks transmit only event names, session and subagent IDs, timestamps, and optional model or version strings. Private prompts, transcripts, tool inputs, and tool outputs are never read or sent.
-  - **Non-blocking:** Hooks exit `0`, write nothing to stdout, and swallow network or timeout errors. An unreachable Orrery server never interrupts or slows down a coding session.
+  - **Allowlisted metadata only.** Lifecycle hooks transmit only event names, session and subagent IDs, timestamps, and optional model or version strings. Private prompts, transcripts, tool inputs, and tool outputs are never read or sent.
+  - **Non-blocking.** Hooks exit `0`, write nothing to stdout, and swallow network or timeout errors. An unreachable Orrery server never interrupts or slows down a coding session.
 </Aside>
-
-## Migrating from `orrery@orrery`
-
-If you installed an earlier version from the old `orrery` marketplace, remove it first:
-
-```sh
-claude plugin uninstall orrery@orrery --keep-data
-claude plugin marketplace remove orrery
-```
-
-Then install `orrery@forge-orbit` with the interactive installer or the `/plugin` commands above.

@@ -48,8 +48,15 @@ export default defineConfig({
           items: [
             { label: 'Connect an agent', slug: 'docs/guides/connect-agent' },
             { label: 'Local agent runner', slug: 'docs/guides/local-runner' },
-            { label: 'Claude Code plugin', slug: 'docs/integrations/claude-code' },
-            { label: 'Codex CLI plugin', slug: 'docs/integrations/codex' },
+            { label: 'Claude Code', slug: 'docs/integrations/claude-code' },
+            { label: 'Codex CLI', slug: 'docs/integrations/codex' },
+            { label: 'Cursor (Grok Build)', slug: 'docs/integrations/cursor' },
+            { label: 'Devin (CLI, Desktop & Cloud)', slug: 'docs/integrations/devin' },
+            { label: 'Gemini CLI', slug: 'docs/integrations/gemini-cli' },
+            { label: 'Google Antigravity', slug: 'docs/integrations/antigravity' },
+            { label: 'OpenCode (V2)', slug: 'docs/integrations/opencode' },
+            { label: 'Pi', slug: 'docs/integrations/pi' },
+            { label: 'Hermes Agent', slug: 'docs/integrations/hermes' },
           ],
         },
         {

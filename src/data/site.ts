@@ -112,56 +112,67 @@ export const integrationsList: ReadonlyArray<{
   name: string;
   kind: string;
   how: string;
+  doc: string;
 }> = [
   {
     name: 'Claude Code',
     kind: 'Bridge',
     how: 'Installer TUI or plugin marketplace (orrery@forge-orbit)',
+    doc: 'docs/integrations/claude-code/',
   },
   {
     name: 'Codex CLI',
     kind: 'Bridge',
     how: 'Installer TUI or repo plugin marketplace (orrery@forge-orbit)',
+    doc: 'docs/integrations/codex/',
   },
   {
     name: 'Cursor (Grok Build)',
     kind: 'Bridge',
     how: 'Installer TUI or Cursor plugin marketplace',
+    doc: 'docs/integrations/cursor/',
   },
   {
     name: 'Devin CLI & Desktop',
     kind: 'Bridge',
     how: 'Installer TUI or devin plugins install',
+    doc: 'docs/integrations/devin/',
   },
   {
     name: 'Gemini CLI',
     kind: 'Bridge',
     how: 'Installer TUI or gemini extensions install',
+    doc: 'docs/integrations/gemini-cli/',
   },
   {
     name: 'Google Antigravity',
     kind: 'Bridge',
     how: 'Installer TUI or agy plugin install',
+    doc: 'docs/integrations/antigravity/',
   },
   {
     name: 'Devin Cloud',
     kind: 'Cloud MCP',
     how: 'Devin Customize remote /mcp + orrery-workflow skill',
+    doc: 'docs/integrations/devin/#devin-cloud',
   },
   {
     name: 'Pi',
     kind: 'In-process',
     how: 'npm (@forge-orbit/pi-orrery) or pi install',
+    doc: 'docs/integrations/pi/',
   },
   {
     name: 'OpenCode (V2)',
     kind: 'In-process',
     how: 'npm (@forge-orbit/opencode-orrery) or opencode plugin add',
+    doc: 'docs/integrations/opencode/',
   },
   {
     name: 'Hermes Agent',
     kind: 'In-process',
     how: 'hermes plugins install (Python 3.10+, stdlib only)',
+    doc: 'docs/integrations/hermes/',
   },
 ];
 

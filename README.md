@@ -47,7 +47,7 @@ src/
     guides/                 Quickstart, Install, Object storage, Backup & restore,
                             Connect an agent, Local agent runner
     using/                  Core concepts, Workspaces, Board & issues, Agents & inbox, Webhooks
-    integrations/           Claude Code & Codex CLI plugin guides
+    integrations/           Per-tool guides for all 10 official integrations
     reference/              Environment variables + auto-generated MCP & REST references
   data/site.ts              product copy, release info, and links
   styles/global.css         landing page design tokens

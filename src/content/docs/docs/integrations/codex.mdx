@@ -58,16 +58,5 @@ When Codex calls `ask_for_input` on a claimed issue, `orrery_wait_for_input` pol
 
 ## Privacy and failure guarantees
 
-- **Allowlisted metadata only:** Hooks transmit only lifecycle event names, session and subagent IDs, timestamps, and optional model or version strings. Private transcripts, prompts, and tool output are never read or transmitted.
-- **Non-blocking:** Hooks exit `0`, write nothing to stdout, and swallow network or timeout errors so an offline Orrery instance never blocks Codex.
-
-## Migrating from `orrery@orrery`
-
-If you previously installed `orrery@orrery`, remove the old plugin and marketplace first:
-
-```sh
-codex plugin remove orrery@orrery
-codex plugin marketplace remove orrery
-```
-
-Then install `orrery@forge-orbit` and trust the hooks in `/hooks`.
+- **Allowlisted metadata only.** Hooks transmit only lifecycle event names, session and subagent IDs, timestamps, and optional model or version strings. Private transcripts, prompts, and tool output are never read or transmitted.
+- **Non-blocking.** Hooks exit `0`, write nothing to stdout, and swallow network or timeout errors so an offline Orrery instance never blocks Codex.

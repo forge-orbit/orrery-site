@@ -71,7 +71,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         {
           integrationsList.map((item) => (
             <li>
-              <span class="h-name">{item.name}</span>
+              <a class="h-name" href={`${base}/${item.doc}`}>{item.name}</a>
               <span class="h-how">{item.how}</span>
               <span class="h-tags">
                 <span class="tag">{item.kind}</span>
